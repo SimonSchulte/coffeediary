@@ -5,30 +5,59 @@ import {latestPull} from './pulls';
  * Bewertet wird die Qualität, nicht die Stärke: Eine feine, angenehme Säure bekommt eine 5.
  */
 export const RATING_CRITERIA = [
-  {key: 'rating_aroma', label: 'Aroma', hint: 'Duft aus der Tasse'},
-  {key: 'rating_flavor', label: 'Geschmack', hint: 'Der erste Eindruck im Mund'},
-  {key: 'rating_aftertaste', label: 'Nachgeschmack', hint: 'Bleibt angenehm, nicht bitter oder trocken'},
-  {key: 'rating_acidity', label: 'Säure', hint: 'Lebendig und fruchtig, nicht sauer'},
-  {key: 'rating_sweetness', label: 'Süße', hint: 'Natürlich süß, rundet ab'},
-  {key: 'rating_body', label: 'Körper', hint: 'Mundgefühl, nicht wässrig oder rau'},
-  {key: 'rating_balance', label: 'Balance', hint: 'Alles passt zusammen, nichts sticht heraus'},
+  {key: 'aroma', label: 'Aroma', hint: 'Duft aus der Tasse'},
+  {key: 'flavor', label: 'Geschmack', hint: 'Der erste Eindruck im Mund'},
+  {key: 'aftertaste', label: 'Nachgeschmack', hint: 'Bleibt angenehm, nicht bitter oder trocken'},
+  {key: 'acidity', label: 'Säure', hint: 'Lebendig und fruchtig, nicht sauer'},
+  {key: 'sweetness', label: 'Süße', hint: 'Natürlich süß, rundet ab'},
+  {key: 'body', label: 'Körper', hint: 'Mundgefühl, nicht wässrig oder rau'},
+  {key: 'balance', label: 'Balance', hint: 'Alles passt zusammen, nichts sticht heraus'},
 ] as const;
 
-export type RatingKey = (typeof RATING_CRITERIA)[number]['key'];
-export type Rating = Record<RatingKey, number>;
-/** Noten, wie sie am Bezug hängen: fehlend oder `null`, solange nicht bewertet wurde. */
-export type MaybeRating = Partial<Record<RatingKey, number | null>>;
+export type Scores = Record<(typeof RATING_CRITERIA)[number]['key'], number>;
 
-/** Durchschnitt aller Kriterien (0–5), `null` solange eines fehlt. */
-export function totalRating(rating: MaybeRating): number | null {
-  const values = RATING_CRITERIA.map(({key}) => rating[key] ?? null);
-  if (values.includes(null)) return null;
-  return values.reduce<number>((sum, value) => sum + value!, 0) / values.length;
+/** Noten einer Person zu einem Bezug. */
+export interface PullRating extends Scores {
+  user: string;
+  own: boolean;
 }
 
-/** Der jüngste Bezug, der bewertet wurde. */
-export function latestRatedPull<T extends MaybeRating & {created_at: string}>(
+/** Ein Bezug oder Aufguss, den mehrere Personen bewerten können. */
+export interface Rated {
+  ratings?: PullRating[];
+}
+
+/** Gesamtnote einer Person: Durchschnitt aller Kriterien (0–5). */
+export function personScore(scores: Scores): number {
+  return mean(RATING_CRITERIA.map(({key}) => scores[key]));
+}
+
+/** Gesamtnote eines Bezugs: Durchschnitt aller Personen, `null` ohne Bewertung. */
+export function pullScore(pull: Rated): number | null {
+  return pull.ratings?.length ? mean(pull.ratings.map(personScore)) : null;
+}
+
+export function ownRating(pull: Rated): PullRating | undefined {
+  return pull.ratings?.find((rating) => rating.own);
+}
+
+/** Einzelnoten wie „Du 4,1, Anna 3,6“; `null`, wenn nur man selbst bewertet hat. */
+export function scoreBreakdown(pull: Rated): string | null {
+  const ratings = pull.ratings ?? [];
+  if (ratings.every((rating) => rating.own)) return null;
+  const format = new Intl.NumberFormat('de', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  return ratings
+    .map((rating) => `${rating.own ? 'Du' : rating.user} ${format.format(personScore(rating))}`)
+    .join(', ');
+}
+
+/** Der jüngste Bezug, den mindestens eine Person bewertet hat. */
+export function latestRatedPull<T extends Rated & {created_at: string}>(
   pulls: T[] | undefined,
 ): T | null {
-  return latestPull(pulls?.filter((pull) => totalRating(pull) !== null));
+  return latestPull(pulls?.filter((pull) => pull.ratings?.length));
+}
+
+function mean(values: number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }

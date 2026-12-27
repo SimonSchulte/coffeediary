@@ -8,7 +8,7 @@ import {
   NewEspressoInput,
   NewEspressoPullInput,
 } from '../models/espresso';
-import {Rating} from '../models/rating';
+import {PullRating, Scores} from '../models/rating';
 import {API_BASE_URL} from './api.config';
 
 @Injectable({providedIn: 'root'})
@@ -59,9 +59,14 @@ export class EspressosApi {
     await this.update(id, recipe);
   }
 
-  ratePull(pull: EspressoPull, rating: Rating): Promise<EspressoPull[]> {
-    return firstValueFrom(
-      this.http.patch<EspressoPull[]>(`${this.url}/${pull.espresso_id}/pulls/${pull.id}`, rating),
+  /** Speichert die Noten der angemeldeten Person; liefert den Bezug mit den Noten aller Personen. */
+  async ratePull(pull: EspressoPull, scores: Scores): Promise<EspressoPull> {
+    const ratings = await firstValueFrom(
+      this.http.put<PullRating[]>(
+        `${this.url}/${pull.espresso_id}/pulls/${pull.id}/rating`,
+        scores,
+      ),
     );
+    return {...pull, ratings};
   }
 }

@@ -127,7 +127,7 @@ export class EspressosComponent {
     const data: RatingDialogData<EspressoPull> = {
       name: espresso.name,
       pull,
-      save: (rating) => this.api.ratePull(pull, rating),
+      save: (scores) => this.api.ratePull(pull, scores),
     };
     this.dialog
       .open<RatingDialog, typeof data, EspressoPull>(RatingDialog, {...RATING_DIALOG, data})

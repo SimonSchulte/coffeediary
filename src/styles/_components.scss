@@ -121,7 +121,14 @@ a.mat-mdc-icon-button {
   font-variant-numeric: tabular-nums;
 }
 
-.cd-score + .cd-recipe-line {
+.cd-breakdown {
+  margin: 0 0 4px;
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.cd-score + .cd-recipe-line,
+.cd-breakdown + .cd-recipe-line {
   margin-top: 0;
 }
 
@@ -171,9 +178,14 @@ a.mat-mdc-icon-button {
     }
   }
 
-  time {
+  time,
+  small {
     font-size: 0.875rem;
     color: var(--mat-sys-on-surface-variant);
+  }
+
+  small {
+    display: block;
   }
 
   p {
@@ -184,12 +196,6 @@ a.mat-mdc-icon-button {
 
   strong {
     font: 400 1.375rem/1 var(--cd-display);
-  }
-
-  .cd-log-score {
-    --mat-button-text-label-text-size: 1rem;
-    min-width: 64px;
-    padding: 0 8px;
   }
 }
 

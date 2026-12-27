@@ -6,7 +6,7 @@ import {MatMenuModule} from '@angular/material/menu';
 import {RouterLink} from '@angular/router';
 import {Handbrew, HandbrewPull} from '../models/handbrew';
 import {latestPull} from '../models/pulls';
-import {latestRatedPull, totalRating} from '../models/rating';
+import {latestRatedPull, ownRating, pullScore, scoreBreakdown} from '../models/rating';
 import {Glass} from '../ui/glass.component';
 
 @Component({
@@ -24,6 +24,9 @@ import {Glass} from '../ui/glass.component';
             <p class="cd-score">
               {{ score() | number: '1.1-1' }}<small>von 5@if (pull !== last()) { am {{ pull.created_at | date: 'd. MMM' }}}</small>
             </p>
+            @if (breakdown(); as names) {
+              <p class="cd-breakdown">{{ names }}</p>
+            }
           }
           @if (last(); as pull) {
             <p class="cd-recipe-line">
@@ -34,7 +37,7 @@ import {Glass} from '../ui/glass.component';
               Letzter Aufguss am <span>{{ pull.created_at | date: 'd. MMM' }}</span>: {{ pull.infusions }} ×
               {{ pull.infusion_ml | number }} ml
             </p>
-            @if (!archived() && pull !== rated()) {
+            @if (!archived() && !ownRating(pull)) {
               <button matButton="outlined" class="cd-rate" (click)="rate.emit(pull)">Jetzt bewerten</button>
             }
           } @else {
@@ -89,5 +92,7 @@ export class HandbrewCardComponent {
   protected readonly count = computed(() => this.handbrew().handbrew_pulls?.length ?? 0);
   protected readonly last = computed(() => latestPull(this.handbrew().handbrew_pulls));
   protected readonly rated = computed(() => latestRatedPull(this.handbrew().handbrew_pulls));
-  protected readonly score = computed(() => totalRating(this.rated() ?? {}));
+  protected readonly score = computed(() => pullScore(this.rated() ?? {}));
+  protected readonly breakdown = computed(() => scoreBreakdown(this.rated() ?? {}));
+  protected readonly ownRating = ownRating;
 }

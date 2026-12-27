@@ -35,7 +35,9 @@ Routing is in `src/app/app.routes.ts` and uses lazy `loadComponent` for feature 
 
 ### Ratings
 
-Every pull can be rated after tasting: seven criteria from the SCA cupping forms, 0–5 each (`src/app/models/rating.ts`), stored as `rating_*` columns and saved via `PATCH /api/<resource>/<id>/pulls/<pullId>`. The total is the average and is computed in the client, never stored. Cards show the total of the latest rated pull. A new criterion needs a migration, `RATING_FIELDS` in the Worker and `RATING_CRITERIA`.
+Any number of people can rate the same pull after tasting (the pull, never the recipe): seven criteria from the SCA cupping forms, 0–5 each. One row per person and pull in `espresso_pull_ratings` / `handbrew_pull_ratings`, saved via `PUT /api/<resource>/<id>/pulls/<pullId>/rating`. Totals (per person, then averaged over people) are computed in the client (`src/app/models/rating.ts`), never stored. Cards show the latest rated pull. A new criterion needs a migration, `CRITERIA` in `worker/ratings.ts` and `RATING_CRITERIA`.
+
+D1 has no row level security. `worker/ratings.ts` stands in for it and must stay the only code that touches the rating tables: every allowed user may read, everyone writes only their own row, and the user always comes from the verified session, never from the request. Responses carry the display name, not the email address.
 
 ### UI
 

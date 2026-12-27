@@ -13,16 +13,17 @@ import {MatIconModule} from '@angular/material/icon';
 import {RouterLink} from '@angular/router';
 import {HandbrewsApi} from '../backend/handbrews.api';
 import {HandbrewPull} from '../models/handbrew';
-import {totalRating} from '../models/rating';
+import {scoreBreakdown} from '../models/rating';
 import {SnackBarService} from '../services/snack-bar.service';
 import {RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
+import {PullScore} from '../ui/pull-score.component';
 import {ListState} from '../ui/list-state.component';
 
 @Component({
   selector: 'app-handbrew-pulls-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, RouterLink, ListState],
+  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, RouterLink, ListState, PullScore],
   template: `
     <section class="cd-page">
       <header class="cd-page-head cd-page-head--back">
@@ -44,15 +45,11 @@ import {ListState} from '../ui/list-state.component';
                     {{ pull.beans_g | number }} g auf {{ pull.output_ml | number }} ml, {{ pull.infusions }} × {{ pull.infusion_ml | number }} ml,
                     <span>Mahlgrad {{ pull.grinder_setting | number }}</span>
                   </p>
+                  @if (breakdown(pull); as names) {
+                    <small>{{ names }}</small>
+                  }
                 </div>
-                @if (total(pull); as score) {
-                  <button matButton class="cd-log-score" (click)="rate(pull)"
-                          [attr.aria-label]="'Bewertung ' + (score.value | number: '1.1-1') + ' ändern'">
-                    <strong>{{ score.value | number: '1.1-1' }}</strong>
-                  </button>
-                } @else {
-                  <button matButton class="cd-log-score" (click)="rate(pull)">Bewerten</button>
-                }
+                <cd-pull-score [pull]="pull" (rate)="rate(pull)" />
               </li>
             }
           </ol>
@@ -76,6 +73,8 @@ export class HandbrewPullsOverviewComponent {
   private readonly api = inject(HandbrewsApi);
   private readonly snackBar = inject(SnackBarService);
 
+  protected readonly breakdown = scoreBreakdown;
+
   protected readonly data = resource({
     params: () => this.handbrewId(),
     loader: async ({params: id}) => {
@@ -84,17 +83,11 @@ export class HandbrewPullsOverviewComponent {
     },
   });
 
-  /** Als Objekt, damit auch die Note 0 im Template als vorhanden gilt. */
-  protected total(pull: HandbrewPull): {value: number} | null {
-    const value = totalRating(pull);
-    return value === null ? null : {value};
-  }
-
   protected rate(pull: HandbrewPull): void {
     const data: RatingDialogData<HandbrewPull> = {
       name: this.data.value()!.handbrew.name,
       pull,
-      save: (rating) => this.api.ratePull(pull, rating),
+      save: (scores) => this.api.ratePull(pull, scores),
     };
     this.dialog
       .open<RatingDialog, typeof data, HandbrewPull>(RatingDialog, {...RATING_DIALOG, data})

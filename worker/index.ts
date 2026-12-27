@@ -42,7 +42,10 @@ export default {
  */
 function serveApp(request: Request, env: Env, url: URL): Promise<Response> | Response {
   if (/\.[a-z0-9]+$/i.test(url.pathname)) {
-    return new Response('Nicht gefunden', {status: 404, headers: {'Cache-Control': 'no-store'}});
+    return new Response('Nicht gefunden', {
+      status: 404,
+      headers: {'Cache-Control': 'no-store'},
+    });
   }
   return env.ASSETS.fetch(new Request(new URL('/', url), request));
 }
@@ -66,11 +69,20 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
     return json(user);
   }
 
-  const [resource, rawId, sub, rawPullId, ...rest] = segments;
+  const [resource, rawId, sub, rawPullId, pullSub, ...rest] = segments;
   const config = resource ? RESOURCES[resource] : undefined;
   if (!config || rest.length > 0) throw new HttpError(404, 'Nicht gefunden');
 
-  return handleResource(request, env, config, parseId(rawId), sub, parseId(rawPullId));
+  return handleResource(
+    request,
+    env,
+    user,
+    config,
+    parseId(rawId),
+    sub,
+    parseId(rawPullId),
+    pullSub,
+  );
 }
 
 function parseId(raw: string | undefined): number | null {
@@ -88,7 +100,7 @@ function corsHeaders(request: Request, env: Env): Record<string, string> | null 
   if (!allowed.includes(origin)) return null;
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',

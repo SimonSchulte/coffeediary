@@ -1,4 +1,4 @@
-import {MaybeRating} from './rating';
+import {Rated} from './rating';
 
 export interface HandbrewRecipeDefinition {
   key: 'recipe_1' | 'recipe_2';
@@ -21,7 +21,7 @@ export interface Handbrew {
   handbrew_pulls?: HandbrewPull[];
 }
 
-export interface HandbrewPull extends MaybeRating {
+export interface HandbrewPull extends Rated {
   id: number;
   handbrew_id: number;
   created_at: string;

@@ -127,7 +127,7 @@ export class HandbrewsComponent {
     const data: RatingDialogData<HandbrewPull> = {
       name: handbrew.name,
       pull,
-      save: (rating) => this.api.ratePull(pull, rating),
+      save: (scores) => this.api.ratePull(pull, scores),
     };
     this.dialog
       .open<RatingDialog, typeof data, HandbrewPull>(RatingDialog, {...RATING_DIALOG, data})

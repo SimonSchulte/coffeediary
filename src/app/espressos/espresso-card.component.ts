@@ -6,7 +6,7 @@ import {MatMenuModule} from '@angular/material/menu';
 import {RouterLink} from '@angular/router';
 import {Espresso, EspressoPull} from '../models/espresso';
 import {latestPull} from '../models/pulls';
-import {latestRatedPull, totalRating} from '../models/rating';
+import {latestRatedPull, ownRating, pullScore, scoreBreakdown} from '../models/rating';
 import {Glass} from '../ui/glass.component';
 
 @Component({
@@ -24,6 +24,9 @@ import {Glass} from '../ui/glass.component';
             <p class="cd-score">
               {{ score() | number: '1.1-1' }}<small>von 5@if (pull !== last()) { am {{ pull.created_at | date: 'd. MMM' }}}</small>
             </p>
+            @if (breakdown(); as names) {
+              <p class="cd-breakdown">{{ names }}</p>
+            }
           }
           <p class="cd-recipe-line">
             {{ espresso().gramms | number }} g auf {{ target() | number: '1.0-1' }} g
@@ -35,7 +38,7 @@ import {Glass} from '../ui/glass.component';
               Letzter Bezug am <span>{{ pull.created_at | date: 'd. MMM' }}</span>: {{ pull.output | number }} g in
               {{ pull.runtime | number }} s
             </p>
-            @if (!archived() && pull !== rated()) {
+            @if (!archived() && !ownRating(pull)) {
               <button matButton="outlined" class="cd-rate" (click)="rate.emit(pull)">Jetzt bewerten</button>
             }
           }
@@ -88,6 +91,8 @@ export class EspressoCardComponent {
   protected readonly count = computed(() => this.espresso().espresso_pulls?.length ?? 0);
   protected readonly last = computed(() => latestPull(this.espresso().espresso_pulls));
   protected readonly rated = computed(() => latestRatedPull(this.espresso().espresso_pulls));
-  protected readonly score = computed(() => totalRating(this.rated() ?? {}));
+  protected readonly score = computed(() => pullScore(this.rated() ?? {}));
+  protected readonly breakdown = computed(() => scoreBreakdown(this.rated() ?? {}));
+  protected readonly ownRating = ownRating;
   protected readonly target = computed(() => this.espresso().gramms * this.espresso().ratio);
 }
