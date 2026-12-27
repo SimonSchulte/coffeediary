@@ -41,7 +41,7 @@ D1 has no row level security. `worker/ratings.ts` stands in for it and must stay
 
 ### Access
 
-`users` holds everyone who may sign in, with `role` (`admin` / `member`) and `active`. Admins manage it at `/personen` (`src/app/people/`) via `/api/users` (`worker/users.ts`). The role is read from the database on every request and enforced in the Worker; `AuthService.isAdmin` only hides UI. Revoke access with `active = 0` instead of deleting the row, which would delete the person's ratings. Admins cannot change their own role or access.
+`users` holds everyone who may sign in, with `role` (`admin` / `member`) and `active`. Admins manage it at `/personen` (`src/app/people/`) via `/api/users` (`worker/users.ts`). Access and role are enforced in the Worker. They are cached per Worker instance for an hour (`worker/auth.ts`); `/api/me`, `/api/users` and the login always read the database. So a revoked person can keep using an already open app for up to an hour if another instance serves it. Call `forgetAccess()` after changing `users`. `AuthService.isAdmin` only hides UI. Revoke access with `active = 0` instead of deleting the row, which would delete the person's ratings. Admins cannot change their own role or access.
 
 ### UI
 

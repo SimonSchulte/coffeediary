@@ -1,4 +1,4 @@
-import {SessionUser} from './auth';
+import {forgetAccess, SessionUser} from './auth';
 import {Env} from './env';
 import {HttpError, json, readJson} from './http';
 
@@ -70,6 +70,7 @@ async function updateUser(env: Env, actor: SessionUser, body: Record<string, unk
   )
     .bind(...Object.values(values), email, actor.email)
     .first<UserRow>();
+  forgetAccess(email);
   if (!row) throw new HttpError(404, 'Nicht gefunden');
   return toJson(row);
 }

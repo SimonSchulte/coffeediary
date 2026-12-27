@@ -15,10 +15,33 @@ export interface SessionUser {
   role: 'admin' | 'member';
 }
 
-/** Ermittelt den angemeldeten Nutzer aus Bearer-Token (App) oder Session-Cookie (Web). */
-export async function authenticate(request: Request, env: Env): Promise<SessionUser> {
+type UserAccess = Omit<SessionUser, 'picture'>;
+
+const ACCESS_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * Freigeschaltete Nutzer mit ihrer Rolle, je Worker-Instanz. Spart pro Anfrage einen Gang zur Datenbank.
+ * Andere Instanzen erfahren von einer Änderung erst nach Ablauf der TTL; wer sofort Gewissheit braucht, fragt mit
+ * `fresh`. Abgewiesene Adressen landen nicht im Cache, eine Einladung gilt also sofort.
+ */
+const accessCache = new Map<string, {access: UserAccess; expires: number}>();
+
+/** Nach einer Änderung an `users` aufrufen. */
+export function forgetAccess(email: string): void {
+  accessCache.delete(email);
+}
+
+/**
+ * Ermittelt den angemeldeten Nutzer aus Bearer-Token (App) oder Session-Cookie (Web).
+ * `fresh` umgeht den Rollen-Cache.
+ */
+export async function authenticate(
+  request: Request,
+  env: Env,
+  {fresh = false} = {},
+): Promise<SessionUser> {
   if (env.DEV_USER_EMAIL) {
-    return requireAllowedUser(env, env.DEV_USER_EMAIL, null);
+    return requireAllowedUser(env, env.DEV_USER_EMAIL, null, fresh);
   }
 
   const bearer = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
@@ -42,7 +65,7 @@ export async function authenticate(request: Request, env: Env): Promise<SessionU
   if (typeof payload.sub !== 'string') throw new HttpError(401, 'Session ungültig');
 
   const picture = typeof payload['picture'] === 'string' ? payload['picture'] : null;
-  return requireAllowedUser(env, payload.sub, picture);
+  return requireAllowedUser(env, payload.sub, picture, fresh);
 }
 
 /** POST /api/auth/google – tauscht ein Google-ID-Token gegen eine eigene Session. */
@@ -65,7 +88,7 @@ export async function loginWithGoogle(request: Request, env: Env): Promise<Respo
     throw new HttpError(401, 'E-Mail-Adresse nicht bestätigt');
   }
   const picture = typeof claims['picture'] === 'string' ? claims['picture'] : null;
-  const user = await requireAllowedUser(env, email, picture);
+  const user = await requireAllowedUser(env, email, picture, true);
 
   const token = await new SignJWT({picture})
     .setProtectedHeader({alg: 'HS256'})
@@ -96,13 +119,22 @@ async function requireAllowedUser(
   env: Env,
   email: string,
   picture: string | null,
+  fresh: boolean,
 ): Promise<SessionUser> {
+  const key = email.toLowerCase();
+  const cached = accessCache.get(key);
+  if (!fresh && cached && cached.expires > Date.now()) return {...cached.access, picture};
+
   const row = await env.DB.prepare(
     'SELECT email, name, role FROM users WHERE email = ? AND active = 1',
   )
-    .bind(email.toLowerCase())
-    .first<Omit<SessionUser, 'picture'>>();
-  if (!row) throw new HttpError(403, 'Kein Zugriff für diese E-Mail-Adresse');
+    .bind(key)
+    .first<UserAccess>();
+  if (!row) {
+    forgetAccess(key);
+    throw new HttpError(403, 'Kein Zugriff für diese E-Mail-Adresse');
+  }
+  accessCache.set(key, {access: row, expires: Date.now() + ACCESS_TTL_MS});
   return {...row, picture};
 }
 

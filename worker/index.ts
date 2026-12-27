@@ -64,7 +64,9 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
     throw new HttpError(404, 'Nicht gefunden');
   }
 
-  const user = await authenticate(request, env);
+  // App-Start und Personenverwaltung prüfen Zugang und Rolle immer direkt in der Datenbank.
+  const fresh = segments[0] === 'me' || segments[0] === 'users';
+  const user = await authenticate(request, env, {fresh});
 
   if (segments[0] === 'me' && segments.length === 1) {
     return json(user);
