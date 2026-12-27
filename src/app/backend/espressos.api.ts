@@ -8,6 +8,7 @@ import {
   NewEspressoInput,
   NewEspressoPullInput,
 } from '../models/espresso';
+import {Rating} from '../models/rating';
 import {API_BASE_URL} from './api.config';
 
 @Injectable({providedIn: 'root'})
@@ -56,5 +57,11 @@ export class EspressosApi {
 
   async updateDefaultRecipe(id: number, recipe: EspressoRecipe): Promise<void> {
     await this.update(id, recipe);
+  }
+
+  ratePull(pull: EspressoPull, rating: Rating): Promise<EspressoPull[]> {
+    return firstValueFrom(
+      this.http.patch<EspressoPull[]>(`${this.url}/${pull.espresso_id}/pulls/${pull.id}`, rating),
+    );
   }
 }

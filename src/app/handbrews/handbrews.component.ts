@@ -7,7 +7,8 @@ import {HandbrewsApi} from '../backend/handbrews.api';
 import {Handbrew, HandbrewPull} from '../models/handbrew';
 import {byLastUse} from '../models/pulls';
 import {SnackBarService} from '../services/snack-bar.service';
-import {FORM_DIALOG} from '../ui/dialog-options';
+import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
+import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {ListState} from '../ui/list-state.component';
 import {HandbrewCardComponent} from './handbrew-card.component';
 import HandbrewDialog from './handbrew-dialog.component';
@@ -46,6 +47,7 @@ import NewHandbrewPullDialog from './new-handbrew-pull-dialog.component';
               [handbrew]="h"
               [archived]="archived()"
               (newPull)="recordPull(h)"
+              (rate)="rate(h, $event)"
               (edit)="edit(h)"
               (archive)="archive(h)"
               (restore)="restore(h)" />
@@ -117,7 +119,26 @@ export class HandbrewsComponent {
       .subscribe((pull) => {
         if (!pull) return;
         this.patch(handbrew.id, (h) => ({...h, handbrew_pulls: [...(h.handbrew_pulls ?? []), pull]}));
-        this.snackBar.open('Aufguss gespeichert');
+        this.snackBar.openWithAction('Aufguss gespeichert', 'Bewerten', () => this.rate(handbrew, pull));
+      });
+  }
+
+  protected rate(handbrew: Handbrew, pull: HandbrewPull): void {
+    const data: RatingDialogData<HandbrewPull> = {
+      name: handbrew.name,
+      pull,
+      save: (rating) => this.api.ratePull(pull, rating),
+    };
+    this.dialog
+      .open<RatingDialog, typeof data, HandbrewPull>(RatingDialog, {...RATING_DIALOG, data})
+      .afterClosed()
+      .subscribe((rated) => {
+        if (!rated) return;
+        this.patch(handbrew.id, (h) => ({
+          ...h,
+          handbrew_pulls: h.handbrew_pulls?.map((p) => (p.id === rated.id ? rated : p)),
+        }));
+        this.snackBar.open('Bewertung gespeichert');
       });
   }
 

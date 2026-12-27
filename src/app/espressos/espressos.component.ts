@@ -7,7 +7,8 @@ import {EspressosApi} from '../backend/espressos.api';
 import {Espresso, EspressoPull} from '../models/espresso';
 import {byLastUse} from '../models/pulls';
 import {SnackBarService} from '../services/snack-bar.service';
-import {FORM_DIALOG} from '../ui/dialog-options';
+import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
+import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {ListState} from '../ui/list-state.component';
 import {EspressoCardComponent} from './espresso-card.component';
 import EspressoDialog from './espresso-dialog.component';
@@ -46,6 +47,7 @@ import NewExtractionDialog from './new-extraction-dialog.component';
               [espresso]="e"
               [archived]="archived()"
               (newPull)="recordPull(e)"
+              (rate)="rate(e, $event)"
               (edit)="edit(e)"
               (archive)="archive(e)"
               (restore)="restore(e)" />
@@ -117,7 +119,26 @@ export class EspressosComponent {
       .subscribe((pull) => {
         if (!pull) return;
         this.patch(espresso.id, (e) => ({...e, espresso_pulls: [...(e.espresso_pulls ?? []), pull]}));
-        this.snackBar.open('Bezug gespeichert');
+        this.snackBar.openWithAction('Bezug gespeichert', 'Bewerten', () => this.rate(espresso, pull));
+      });
+  }
+
+  protected rate(espresso: Espresso, pull: EspressoPull): void {
+    const data: RatingDialogData<EspressoPull> = {
+      name: espresso.name,
+      pull,
+      save: (rating) => this.api.ratePull(pull, rating),
+    };
+    this.dialog
+      .open<RatingDialog, typeof data, EspressoPull>(RatingDialog, {...RATING_DIALOG, data})
+      .afterClosed()
+      .subscribe((rated) => {
+        if (!rated) return;
+        this.patch(espresso.id, (e) => ({
+          ...e,
+          espresso_pulls: e.espresso_pulls?.map((p) => (p.id === rated.id ? rated : p)),
+        }));
+        this.snackBar.open('Bewertung gespeichert');
       });
   }
 

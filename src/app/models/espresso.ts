@@ -1,3 +1,5 @@
+import {MaybeRating} from './rating';
+
 export interface EspressoRecipe {
   gramms: number;
   ratio: number;
@@ -14,7 +16,7 @@ export interface Espresso extends EspressoRecipe {
   espresso_pulls?: EspressoPull[];
 }
 
-export interface EspressoPull {
+export interface EspressoPull extends MaybeRating {
   id: number;
   espresso_id: number;
   created_at: string;

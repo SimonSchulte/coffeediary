@@ -4,8 +4,9 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
 import {RouterLink} from '@angular/router';
-import {Espresso} from '../models/espresso';
+import {Espresso, EspressoPull} from '../models/espresso';
 import {latestPull} from '../models/pulls';
+import {latestRatedPull, totalRating} from '../models/rating';
 import {Glass} from '../ui/glass.component';
 
 @Component({
@@ -19,18 +20,24 @@ import {Glass} from '../ui/glass.component';
         <div>
           <h2>{{ espresso().name }}</h2>
           <p class="cd-roaster">{{ espresso().vendor }}</p>
-          <div class="cd-recipe">
-            <span class="cd-grind"><small>Mahlgrad</small>{{ espresso().grinder_setting | number }}</span>
-            <span class="cd-recipe-line">
-              {{ espresso().gramms | number }} g auf {{ target() | number: '1.0-1' }} g in
-              {{ espresso().runtime | number }} s
-            </span>
-          </div>
+          @if (rated(); as pull) {
+            <p class="cd-score">
+              {{ score() | number: '1.1-1' }}<small>von 5@if (pull !== last()) { am {{ pull.created_at | date: 'd. MMM' }}}</small>
+            </p>
+          }
+          <p class="cd-recipe-line">
+            {{ espresso().gramms | number }} g auf {{ target() | number: '1.0-1' }} g
+            <span>in {{ espresso().runtime | number }} s,</span>&ngsp;
+            <span>Mahlgrad {{ espresso().grinder_setting | number }}</span>
+          </p>
           @if (last(); as pull) {
             <p class="cd-last">
               Letzter Bezug am <span>{{ pull.created_at | date: 'd. MMM' }}</span>: {{ pull.output | number }} g in
               {{ pull.runtime | number }} s
             </p>
+            @if (!archived() && pull !== rated()) {
+              <button matButton="outlined" class="cd-rate" (click)="rate.emit(pull)">Jetzt bewerten</button>
+            }
           }
         </div>
         @if (!archived()) {
@@ -73,11 +80,14 @@ export class EspressoCardComponent {
   readonly archived = input(false);
 
   readonly newPull = output<void>();
+  readonly rate = output<EspressoPull>();
   readonly edit = output<void>();
   readonly archive = output<void>();
   readonly restore = output<void>();
 
   protected readonly count = computed(() => this.espresso().espresso_pulls?.length ?? 0);
   protected readonly last = computed(() => latestPull(this.espresso().espresso_pulls));
+  protected readonly rated = computed(() => latestRatedPull(this.espresso().espresso_pulls));
+  protected readonly score = computed(() => totalRating(this.rated() ?? {}));
   protected readonly target = computed(() => this.espresso().gramms * this.espresso().ratio);
 }

@@ -4,8 +4,9 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
 import {RouterLink} from '@angular/router';
-import {Handbrew} from '../models/handbrew';
+import {Handbrew, HandbrewPull} from '../models/handbrew';
 import {latestPull} from '../models/pulls';
+import {latestRatedPull, totalRating} from '../models/rating';
 import {Glass} from '../ui/glass.component';
 
 @Component({
@@ -19,17 +20,23 @@ import {Glass} from '../ui/glass.component';
         <div>
           <h2>{{ handbrew().name }}</h2>
           <p class="cd-roaster">{{ handbrew().vendor }}</p>
+          @if (rated(); as pull) {
+            <p class="cd-score">
+              {{ score() | number: '1.1-1' }}<small>von 5@if (pull !== last()) { am {{ pull.created_at | date: 'd. MMM' }}}</small>
+            </p>
+          }
           @if (last(); as pull) {
-            <div class="cd-recipe">
-              <span class="cd-grind"><small>Mahlgrad</small>{{ pull.grinder_setting | number }}</span>
-              <span class="cd-recipe-line">
-                {{ pull.beans_g | number }} g auf {{ pull.output_ml | number }} ml
-              </span>
-            </div>
+            <p class="cd-recipe-line">
+              {{ pull.beans_g | number }} g auf {{ pull.output_ml | number }} ml,
+              <span>Mahlgrad {{ pull.grinder_setting | number }}</span>
+            </p>
             <p class="cd-last">
               Letzter Aufguss am <span>{{ pull.created_at | date: 'd. MMM' }}</span>: {{ pull.infusions }} ×
               {{ pull.infusion_ml | number }} ml
             </p>
+            @if (!archived() && pull !== rated()) {
+              <button matButton="outlined" class="cd-rate" (click)="rate.emit(pull)">Jetzt bewerten</button>
+            }
           } @else {
             <p class="cd-last">Noch kein Aufguss</p>
           }
@@ -74,10 +81,13 @@ export class HandbrewCardComponent {
   readonly archived = input(false);
 
   readonly newPull = output<void>();
+  readonly rate = output<HandbrewPull>();
   readonly edit = output<void>();
   readonly archive = output<void>();
   readonly restore = output<void>();
 
   protected readonly count = computed(() => this.handbrew().handbrew_pulls?.length ?? 0);
   protected readonly last = computed(() => latestPull(this.handbrew().handbrew_pulls));
+  protected readonly rated = computed(() => latestRatedPull(this.handbrew().handbrew_pulls));
+  protected readonly score = computed(() => totalRating(this.rated() ?? {}));
 }

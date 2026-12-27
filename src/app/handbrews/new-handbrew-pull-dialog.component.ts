@@ -93,6 +93,7 @@ import {Glass} from '../ui/glass.component';
     }
 
     label {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;

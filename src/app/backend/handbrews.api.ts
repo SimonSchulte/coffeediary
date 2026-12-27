@@ -2,6 +2,7 @@ import {HttpClient} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {firstValueFrom} from 'rxjs';
 import {Handbrew, HandbrewPull, NewHandbrewInput, NewHandbrewPullInput} from '../models/handbrew';
+import {Rating} from '../models/rating';
 import {API_BASE_URL} from './api.config';
 
 @Injectable({providedIn: 'root'})
@@ -45,5 +46,11 @@ export class HandbrewsApi {
 
   getAllPulls(handbrew_id: number): Promise<HandbrewPull[]> {
     return firstValueFrom(this.http.get<HandbrewPull[]>(`${this.url}/${handbrew_id}/pulls`));
+  }
+
+  ratePull(pull: HandbrewPull, rating: Rating): Promise<HandbrewPull[]> {
+    return firstValueFrom(
+      this.http.patch<HandbrewPull[]>(`${this.url}/${pull.handbrew_id}/pulls/${pull.id}`, rating),
+    );
   }
 }

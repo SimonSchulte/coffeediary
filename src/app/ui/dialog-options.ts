@@ -6,3 +6,6 @@ export const FORM_DIALOG: MatDialogConfig = {
   maxWidth: '95vw',
   width: '480px',
 };
+
+/** Ohne Fokus auf der ersten Note, sonst sähe sie wie eine Vorauswahl aus. */
+export const RATING_DIALOG: MatDialogConfig = {...FORM_DIALOG, autoFocus: 'dialog'};

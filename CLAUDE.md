@@ -27,11 +27,15 @@ Routing is in `src/app/app.routes.ts` and uses lazy `loadComponent` for feature 
 
 ### Layers
 
-- `worker/` — Cloudflare Worker: `/api/*` REST API over D1 (`resources.ts`), Google login + sessions (`auth.ts`), everything else is served from `dist/coffeediary/browser` (SPA fallback). Config in `wrangler.jsonc`, schema in `migrations/`.
+- `worker/` — Cloudflare Worker: `/api/*` REST API over D1 (`resources.ts`), Google login + sessions (`auth.ts`), everything else is served from `dist/coffeediary/browser` (SPA fallback in `serveApp()`; missing files are a 404). Config in `wrangler.jsonc`, schema in `migrations/`.
 - `src/app/backend/` — the only data-access layer in the app: `EspressosApi` / `HandbrewsApi` (HttpClient → `/api`, Promise-based), base URL via the `API_BASE_URL` token in `api.config.ts`. Responses keep the nested shape (`espresso_pulls`, `handbrew_pulls`).
 - `src/app/services/` — cross-cutting Angular services (`snack-bar.service.ts`, `auth.service.ts` – Google Identity Services login against the Worker, `auth.interceptor.ts`).
 - `src/app/espressos/`, `src/app/handbrews/` — feature components, built in parallel: list page (also serves the archive via the `archived` route data), card, create/edit dialog, dialog for a new pull, pull history. Lists load through `resource()` and are patched locally after a save.
-- `src/app/ui/` — shell (`app-toolbar`, bottom navigation `app-nav`) and shared building blocks: `cd-glass` (drawn glass whose fill level is the output), `cd-list-state` (loading/error with retry), `FormDialog` (base class: blocks double submits, stays open when saving fails), `cdDecimal` (number input that accepts comma and dot; never use `type="number"`), `icons.ts`.
+- `src/app/ui/` — shell (`app-toolbar`, bottom navigation `app-nav`) and shared building blocks: `cd-glass` (drawn glass whose fill level is the output), `cd-list-state` (loading/error with retry), `FormDialog` (base class: blocks double submits, stays open when saving fails), `RatingDialog` (tasting scores), `cdDecimal` (number input that accepts comma and dot; never use `type="number"`), `icons.ts`.
+
+### Ratings
+
+Every pull can be rated after tasting: seven criteria from the SCA cupping forms, 0–5 each (`src/app/models/rating.ts`), stored as `rating_*` columns and saved via `PATCH /api/<resource>/<id>/pulls/<pullId>`. The total is the average and is computed in the client, never stored. Cards show the total of the latest rated pull. A new criterion needs a migration, `RATING_FIELDS` in the Worker and `RATING_CRITERIA`.
 
 ### UI
 

@@ -8,12 +8,16 @@ import {
   resource,
 } from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
+import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
 import {RouterLink} from '@angular/router';
 import {EspressosApi} from '../backend/espressos.api';
 import {Espresso, EspressoPull, EspressoRecipe} from '../models/espresso';
+import {totalRating} from '../models/rating';
 import {SnackBarService} from '../services/snack-bar.service';
+import {RATING_DIALOG} from '../ui/dialog-options';
+import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {ListState} from '../ui/list-state.component';
 
 @Component({
@@ -39,10 +43,17 @@ import {ListState} from '../ui/list-state.component';
                   <time [attr.datetime]="pull.created_at">{{ pull.created_at | date: 'd. MMM y, HH:mm' }}</time>
                   <p>
                     {{ pull.gramms | number }} g auf {{ pull.output | number }} g in {{ pull.runtime | number }} s,
-                    Mahlgrad {{ pull.grinder_setting | number }}
+                    Ratio 1:{{ pull.output / pull.gramms | number: '1.1-2' }}, <span>Mahlgrad {{ pull.grinder_setting | number }}</span>
                   </p>
                 </div>
-                <strong aria-label="Ratio">1:{{ pull.output / pull.gramms | number: '1.1-2' }}</strong>
+                @if (total(pull); as score) {
+                  <button matButton class="cd-log-score" (click)="rate(pull)"
+                          [attr.aria-label]="'Bewertung ' + (score.value | number: '1.1-1') + ' ändern'">
+                    <strong>{{ score.value | number: '1.1-1' }}</strong>
+                  </button>
+                } @else {
+                  <button matButton class="cd-log-score" (click)="rate(pull)">Bewerten</button>
+                }
                 <button matIconButton [matMenuTriggerFor]="menu" aria-label="Weitere Aktionen">
                   <mat-icon svgIcon="more_vert" />
                 </button>
@@ -71,6 +82,7 @@ export class ExtractionOverviewComponent {
   /** Kommt aus dem Query-Parameter gleichen Namens. */
   readonly espressoId = input.required({transform: numberAttribute});
 
+  private readonly dialog = inject(MatDialog);
   private readonly api = inject(EspressosApi);
   private readonly snackBar = inject(SnackBarService);
 
@@ -84,6 +96,31 @@ export class ExtractionOverviewComponent {
       return {espresso, pulls};
     },
   });
+
+  /** Als Objekt, damit auch die Note 0 im Template als vorhanden gilt. */
+  protected total(pull: EspressoPull): {value: number} | null {
+    const value = totalRating(pull);
+    return value === null ? null : {value};
+  }
+
+  protected rate(pull: EspressoPull): void {
+    const data: RatingDialogData<EspressoPull> = {
+      name: this.data.value()!.espresso.name,
+      pull,
+      save: (rating) => this.api.ratePull(pull, rating),
+    };
+    this.dialog
+      .open<RatingDialog, typeof data, EspressoPull>(RatingDialog, {...RATING_DIALOG, data})
+      .afterClosed()
+      .subscribe((rated) => {
+        if (!rated) return;
+        this.data.update(
+          (data) =>
+            data && {...data, pulls: data.pulls.map((p) => (p.id === rated.id ? rated : p))},
+        );
+        this.snackBar.open('Bewertung gespeichert');
+      });
+  }
 
   protected async useAsRecipe(pull: EspressoPull): Promise<void> {
     const {gramms, ratio, grinder_setting, runtime} = this.data.value()!.espresso;

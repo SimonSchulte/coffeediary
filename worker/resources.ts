@@ -19,6 +19,17 @@ interface ResourceConfig {
   };
 }
 
+/** Verkostungsnoten; an einem gespeicherten Bezug lassen sich nur diese Spalten ändern. */
+const RATING_FIELDS = [
+  'rating_aroma',
+  'rating_flavor',
+  'rating_aftertaste',
+  'rating_acidity',
+  'rating_sweetness',
+  'rating_body',
+  'rating_balance',
+];
+
 export const RESOURCES: Record<string, ResourceConfig> = {
   espressos: {
     table: 'espressos',
@@ -46,13 +57,14 @@ export const RESOURCES: Record<string, ResourceConfig> = {
 
 type Row = Record<string, unknown>;
 
-/** Routet `/api/<resource>[/<id>[/pulls]]`. */
+/** Routet `/api/<resource>[/<id>[/pulls[/<pullId>]]]`. */
 export async function handleResource(
   request: Request,
   env: Env,
   config: ResourceConfig,
   id: number | null,
   sub: string | undefined,
+  pullId: number | null,
 ): Promise<Response> {
   const method = request.method;
 
@@ -66,6 +78,10 @@ export async function handleResource(
     if (method === 'GET') return json(await getById(env, config, id));
     if (method === 'PATCH') return json(await update(env, config, id, await readJson(request)));
     if (method === 'DELETE') return json(await remove(env, config, id));
+  } else if (sub === 'pulls' && pullId !== null) {
+    if (method === 'PATCH') {
+      return json(await ratePull(env, config, id, pullId, await readJson(request)));
+    }
   } else if (sub === 'pulls') {
     if (method === 'GET') return json(await listPulls(env, config, id));
     if (method === 'POST') {
@@ -163,6 +179,27 @@ async function insertPull(
        VALUES (${columns.map(() => '?').join(', ')}) RETURNING *`,
     ).bind(...Object.values(values)),
   );
+  return results;
+}
+
+async function ratePull(
+  env: Env,
+  config: ResourceConfig,
+  parentId: number,
+  pullId: number,
+  body: Row,
+): Promise<Row[]> {
+  const {pulls} = config;
+  const values = pick(body, RATING_FIELDS, []);
+  const columns = Object.keys(values);
+  if (columns.length === 0) throw new HttpError(400, 'Keine gültigen Felder');
+  const {results} = await run(
+    env.DB.prepare(
+      `UPDATE ${pulls.table} SET ${columns.map((c) => `${c} = ?`).join(', ')}
+       WHERE id = ? AND ${pulls.parentKey} = ? RETURNING *`,
+    ).bind(...Object.values(values), pullId, parentId),
+  );
+  if (results.length === 0) throw new HttpError(404, 'Nicht gefunden');
   return results;
 }
 

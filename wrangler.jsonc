@@ -8,7 +8,8 @@
   "assets": {
     "directory": "./dist/coffeediary/browser",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    // Den SPA-Fallback macht der Worker, siehe serveApp() in worker/index.ts
+    "not_found_handling": "none",
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [

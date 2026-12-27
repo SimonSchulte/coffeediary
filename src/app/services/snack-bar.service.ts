@@ -11,9 +11,13 @@ export class SnackBarService {
 
   /** Meldung mit „Rückgängig“; bleibt länger stehen, damit man sie einhändig erreicht. */
   openWithUndo(message: string, undo: () => void): void {
+    this.openWithAction(message, 'Rückgängig', undo);
+  }
+
+  openWithAction(message: string, label: string, action: () => void): void {
     this.snackBar
-      .open(message, 'Rückgängig', {duration: 7000, panelClass: 'cd-snack'})
+      .open(message, label, {duration: 7000, panelClass: 'cd-snack'})
       .onAction()
-      .subscribe(undo);
+      .subscribe(action);
   }
 }
