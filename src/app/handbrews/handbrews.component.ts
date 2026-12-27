@@ -4,14 +4,15 @@ import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {RouterLink} from '@angular/router';
 import {HandbrewsApi} from '../backend/handbrews.api';
+import {CoffeeEntries} from '../models/coffee';
 import {Handbrew, HandbrewPull} from '../models/handbrew';
 import {byLastUse} from '../models/pulls';
+import CoffeeDialog, {CoffeeDialogData} from '../coffees/coffee-dialog.component';
 import {SnackBarService} from '../services/snack-bar.service';
 import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {ListState} from '../ui/list-state.component';
 import {HandbrewCardComponent} from './handbrew-card.component';
-import HandbrewDialog from './handbrew-dialog.component';
 import NewHandbrewPullDialog from './new-handbrew-pull-dialog.component';
 
 /** Aktive Handbrews bzw. – mit `archived` aus den Routendaten – das Archiv. */
@@ -34,7 +35,7 @@ import NewHandbrewPullDialog from './new-handbrew-pull-dialog.component';
           <a matIconButton routerLink="/handbrews/archiv" aria-label="Archiv">
             <mat-icon svgIcon="inventory_2" />
           </a>
-          <button matIconButton aria-label="Neuer Handbrew" (click)="create()">
+          <button matIconButton aria-label="Neuer Kaffee" (click)="create()">
             <mat-icon svgIcon="add" />
           </button>
         </header>
@@ -88,24 +89,33 @@ export class HandbrewsComponent {
 
   protected create(): void {
     this.dialog
-      .open<HandbrewDialog, null, Handbrew>(HandbrewDialog, FORM_DIALOG)
+      .open<CoffeeDialog, CoffeeDialogData, CoffeeEntries>(CoffeeDialog, {
+        ...FORM_DIALOG,
+        data: {method: 'handbrew'},
+      })
       .afterClosed()
-      .subscribe((created) => {
-        if (!created) return;
-        if (this.list.hasValue()) this.list.update((rows) => [created, ...(rows ?? [])]);
-        else this.list.reload();
-        this.snackBar.open('Handbrew angelegt');
+      .subscribe((saved) => {
+        if (!saved) return;
+        const created = saved.handbrew;
+        if (created) {
+          if (this.list.hasValue()) this.list.update((rows) => [created, ...(rows ?? [])]);
+          else this.list.reload();
+        }
+        this.snackBar.open('Kaffee angelegt');
       });
   }
 
   protected edit(handbrew: Handbrew): void {
     this.dialog
-      .open<HandbrewDialog, Handbrew, Handbrew>(HandbrewDialog, {...FORM_DIALOG, data: handbrew})
+      .open<CoffeeDialog, CoffeeDialogData, CoffeeEntries>(CoffeeDialog, {
+        ...FORM_DIALOG,
+        data: {method: 'handbrew', coffee: handbrew},
+      })
       .afterClosed()
       .subscribe((saved) => {
         if (!saved) return;
-        this.patch(handbrew.id, (h) => ({...h, ...saved}));
-        this.snackBar.open('Handbrew gespeichert');
+        this.patch(handbrew.id, (h) => ({...h, ...saved.handbrew}));
+        this.snackBar.open('Kaffee gespeichert');
       });
   }
 

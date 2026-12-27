@@ -1,7 +1,7 @@
 import {HttpClient} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {firstValueFrom} from 'rxjs';
-import {Handbrew, HandbrewPull, NewHandbrewInput, NewHandbrewPullInput} from '../models/handbrew';
+import {Handbrew, HandbrewPull, NewHandbrewPullInput} from '../models/handbrew';
 import {PullRating, Scores} from '../models/rating';
 import {API_BASE_URL} from './api.config';
 
@@ -19,19 +19,11 @@ export class HandbrewsApi {
   }
 
   async setArchived(id: number, archived: boolean): Promise<void> {
-    await this.update(id, {archived});
+    await firstValueFrom(this.http.patch(`${this.url}/${id}`, {archived}));
   }
 
   getById(id: number): Promise<Handbrew> {
     return firstValueFrom(this.http.get<Handbrew>(`${this.url}/${id}`));
-  }
-
-  create(handbrew: NewHandbrewInput): Promise<Handbrew[]> {
-    return firstValueFrom(this.http.post<Handbrew[]>(this.url, handbrew));
-  }
-
-  update(id: number, handbrew: Partial<NewHandbrewInput>): Promise<Handbrew[]> {
-    return firstValueFrom(this.http.patch<Handbrew[]>(`${this.url}/${id}`, handbrew));
   }
 
   delete(id: number): Promise<Handbrew[]> {

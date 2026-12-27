@@ -4,10 +4,12 @@ import {HttpError, json, readJson} from './http';
 import {listRatings, saveOwnRating} from './ratings';
 
 /**
- * Beschreibt eine Kopf-Tabelle (Espresso, Handbrew) mit ihren Bezügen/Aufgüssen.
- * Die JSON-Form entspricht dem, was supabase-js bisher geliefert hat, damit die Angular-Models gleich bleiben.
+ * Beschreibt die Einträge einer Zubereitung (Espresso, Handbrew, AeroPress) mit ihren Bezügen/Aufgüssen.
+ * Name und Rösterei gehören zum geteilten Kaffee (`coffees.ts`) und kommen beim Lesen dazu.
  */
-interface ResourceConfig {
+export interface ResourceConfig {
+  /** Name der Zubereitung im JSON, z. B. `espresso`. */
+  method: string;
   table: string;
   fields: string[];
   booleanFields: string[];
@@ -25,17 +27,9 @@ interface ResourceConfig {
 
 export const RESOURCES: Record<string, ResourceConfig> = {
   espressos: {
+    method: 'espresso',
     table: 'espressos',
-    fields: [
-      'name',
-      'vendor',
-      'gramms',
-      'ratio',
-      'grinder_setting',
-      'runtime',
-      'output',
-      'archived',
-    ],
+    fields: ['gramms', 'ratio', 'grinder_setting', 'runtime', 'output', 'archived'],
     booleanFields: ['archived'],
     pulls: {
       table: 'espresso_pulls',
@@ -46,18 +40,40 @@ export const RESOURCES: Record<string, ResourceConfig> = {
     },
   },
   handbrews: {
+    method: 'handbrew',
     table: 'handbrews',
-    fields: ['name', 'vendor', 'archived'],
+    fields: ['archived'],
     booleanFields: ['archived'],
     pulls: {
       table: 'handbrew_pulls',
       parentKey: 'handbrew_id',
       jsonKey: 'handbrew_pulls',
-      fields: ['recipe_key', 'grinder_setting', 'beans_g', 'infusions', 'infusion_ml', 'output_ml'],
+      fields: ['grinder_setting', 'beans_g', 'infusions', 'infusion_ml', 'output_ml'],
       ratingsTable: 'handbrew_pull_ratings',
     },
   },
+  aeropresses: {
+    method: 'aeropress',
+    table: 'aeropresses',
+    fields: ['archived'],
+    booleanFields: ['archived'],
+    pulls: {
+      table: 'aeropress_pulls',
+      parentKey: 'aeropress_id',
+      jsonKey: 'aeropress_pulls',
+      fields: ['beans_g', 'grinder_setting', 'bloom_min'],
+      ratingsTable: 'aeropress_pull_ratings',
+    },
+  },
 };
+
+/** Eintrag `t` mit Name und Rösterei seines Kaffees `c` und den vorhandenen Zubereitungen (`methods`). */
+export const ENTRY_COLUMNS = `t.*, c.name, c.vendor, concat_ws(',', ${Object.values(RESOURCES)
+  .map(
+    ({method, table}) =>
+      `(SELECT '${method}' FROM ${table} m WHERE m.coffee_id = c.id)`,
+  )
+  .join(', ')}) AS methods`;
 
 type Row = Record<string, unknown>;
 
@@ -79,8 +95,6 @@ export async function handleResource(
       const archived = new URL(request.url).searchParams.get('archived') === '1';
       return json(await listWithPulls(env, user, config, archived));
     }
-    if (method === 'POST')
-      return json(await insert(env, config, await readJson(request)), {status: 201});
   } else if (sub === undefined) {
     if (method === 'GET') return json(await getById(env, config, id));
     if (method === 'PATCH') return json(await update(env, config, id, await readJson(request)));
@@ -114,9 +128,10 @@ async function listWithPulls(
   const {table, pulls} = config;
   const [[parents, children], ratings] = await Promise.all([
     env.DB.batch<Row>([
-      env.DB.prepare(`SELECT * FROM ${table} WHERE archived = ? ORDER BY id`).bind(
-        archived ? 1 : 0,
-      ),
+      env.DB.prepare(
+        `SELECT ${ENTRY_COLUMNS} FROM ${table} t JOIN coffees c ON c.id = t.coffee_id
+       WHERE t.archived = ? ORDER BY t.id`,
+      ).bind(archived ? 1 : 0),
       env.DB.prepare(
         `SELECT p.* FROM ${pulls.table} p JOIN ${table} t ON t.id = p.${pulls.parentKey}
        WHERE t.archived = ? ORDER BY p.created_at`,
@@ -138,44 +153,32 @@ async function listWithPulls(
 }
 
 async function getById(env: Env, config: ResourceConfig, id: number): Promise<Row> {
-  const row = await env.DB.prepare(`SELECT * FROM ${config.table} WHERE id = ?`)
+  const row = await env.DB.prepare(
+    `SELECT ${ENTRY_COLUMNS} FROM ${config.table} t JOIN coffees c ON c.id = t.coffee_id WHERE t.id = ?`,
+  )
     .bind(id)
     .first<Row>();
   if (!row) throw new HttpError(404, 'Nicht gefunden');
   return toJson(config, row);
 }
 
-async function insert(env: Env, config: ResourceConfig, body: Row): Promise<Row[]> {
-  const values = pick(body, config.fields, config.booleanFields);
-  const columns = Object.keys(values);
-  if (columns.length === 0) throw new HttpError(400, 'Keine gültigen Felder');
-  const {results} = await run(
-    env.DB.prepare(
-      `INSERT INTO ${config.table} (${columns.join(', ')})
-       VALUES (${columns.map(() => '?').join(', ')}) RETURNING *`,
-    ).bind(...Object.values(values)),
-  );
-  return results.map((row) => toJson(config, row));
-}
-
 async function update(env: Env, config: ResourceConfig, id: number, body: Row): Promise<Row[]> {
   const values = pick(body, config.fields, config.booleanFields);
   const columns = Object.keys(values);
   if (columns.length === 0) throw new HttpError(400, 'Keine gültigen Felder');
-  const {results} = await run(
+  await run(
     env.DB.prepare(
       `UPDATE ${config.table} SET ${columns.map((c) => `${c} = ?`).join(', ')}
-       WHERE id = ? RETURNING *`,
+       WHERE id = ?`,
     ).bind(...Object.values(values), id),
   );
-  return results.map((row) => toJson(config, row));
+  return [await getById(env, config, id)];
 }
 
 async function remove(env: Env, config: ResourceConfig, id: number): Promise<Row[]> {
-  const {results} = await env.DB.prepare(`DELETE FROM ${config.table} WHERE id = ? RETURNING *`)
-    .bind(id)
-    .all<Row>();
-  return results.map((row) => toJson(config, row));
+  const row = await getById(env, config, id);
+  await env.DB.prepare(`DELETE FROM ${config.table} WHERE id = ?`).bind(id).run();
+  return [row];
 }
 
 async function listPulls(
@@ -229,9 +232,10 @@ function pick(body: Row, fields: string[], booleanFields: string[]): Row {
   return values;
 }
 
-function toJson(config: ResourceConfig, row: Row): Row {
+export function toJson(config: ResourceConfig, row: Row): Row {
   const result = {...row};
   for (const field of config.booleanFields) result[field] = row[field] === 1;
+  result['methods'] = String(row['methods']).split(',');
   return result;
 }
 

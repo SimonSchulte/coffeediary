@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Coffeediary is a personal Angular 20 web app for logging espresso recipes and extractions ("pulls"). Data is persisted in Cloudflare D1 behind a Cloudflare Worker (`worker/`), which also serves the built Angular app (migration from Supabase/GitHub Pages in progress, see `docs/MIGRATION_CLOUDFLARE.md`).
+Coffeediary is a personal Angular 20 web app for logging espresso, handbrew and AeroPress recipes and extractions ("pulls"). Data is persisted in Cloudflare D1 behind a Cloudflare Worker (`worker/`), which also serves the built Angular app (migration from Supabase/GitHub Pages in progress, see `docs/MIGRATION_CLOUDFLARE.md`).
 The App is primarily designed for use via Smartphones, therefore responseable design is mandatory.
 
 ## Commands
@@ -27,15 +27,22 @@ Routing is in `src/app/app.routes.ts` and uses lazy `loadComponent` for feature 
 
 ### Layers
 
-- `worker/` — Cloudflare Worker: `/api/*` REST API over D1 (`resources.ts`), Google login + sessions (`auth.ts`), everything else is served from `dist/coffeediary/browser` (SPA fallback in `serveApp()`; missing files are a 404). Config in `wrangler.jsonc`, schema in `migrations/`.
-- `src/app/backend/` — the only data-access layer in the app: `EspressosApi` / `HandbrewsApi` (HttpClient → `/api`, Promise-based), base URL via the `API_BASE_URL` token in `api.config.ts`. Responses keep the nested shape (`espresso_pulls`, `handbrew_pulls`).
+- `worker/` — Cloudflare Worker: `/api/*` REST API over D1 (`resources.ts` for the entries per brew method, `coffees.ts` for the shared coffee), Google login + sessions (`auth.ts`), everything else is served from `dist/coffeediary/browser` (SPA fallback in `serveApp()`; missing files are a 404). Config in `wrangler.jsonc`, schema in `migrations/`.
+- `src/app/backend/` — the only data-access layer in the app: `CoffeesApi` / `EspressosApi` / `HandbrewsApi` / `AeropressesApi` (HttpClient → `/api`, Promise-based), base URL via the `API_BASE_URL` token in `api.config.ts`. Responses keep the nested shape (`espresso_pulls`, `handbrew_pulls`, `aeropress_pulls`).
 - `src/app/services/` — cross-cutting Angular services (`snack-bar.service.ts`, `auth.service.ts` – Google Identity Services login against the Worker, `auth.interceptor.ts`).
-- `src/app/espressos/`, `src/app/handbrews/` — feature components, built in parallel: list page (also serves the archive via the `archived` route data), card, create/edit dialog, dialog for a new pull, pull history. Lists load through `resource()` and are patched locally after a save.
+- `src/app/coffees/` — the one create/edit dialog for all brew methods.
+- `src/app/espressos/`, `src/app/handbrews/`, `src/app/aeropress/` — feature components, built in parallel: list page (also serves the archive via the `archived` route data), card, dialog for a new pull, pull history. Lists load through `resource()` and are patched locally after a save.
 - `src/app/ui/` — shell (`app-toolbar`, bottom navigation `app-nav`) and shared building blocks: `cd-glass` (drawn glass whose fill level is the output), `cd-list-state` (loading/error with retry), `FormDialog` (base class: blocks double submits, stays open when saving fails), `RatingDialog` (tasting scores), `cdDecimal` (number input that accepts comma and dot; never use `type="number"`), `icons.ts`.
+
+### Coffees and brew methods
+
+A coffee (`coffees`: name, vendor) is shared by all brew methods. `espressos`, `handbrews` and `aeropresses` hold at most one entry per coffee (`coffee_id`), with its own recipe, archive flag, pulls and ratings. API entries carry `name`, `vendor`, `coffee_id` and `methods` from the join. Create and rename only via `/api/coffees`; creating links to an existing coffee with the same name and vendor unless it already has that brew method. AeroPress water is always 200 ml (`AEROPRESS_WATER_ML`) and not stored.
+
+Never rebuild a parent table in a migration (`DROP TABLE` + recreate): D1 enforces foreign keys, so the cascade deletes pulls and ratings. Use `ALTER TABLE`.
 
 ### Ratings
 
-Any number of people can rate the same pull after tasting (the pull, never the recipe): seven criteria from the SCA cupping forms, 0–5 each. One row per person and pull in `espresso_pull_ratings` / `handbrew_pull_ratings`, saved via `PUT /api/<resource>/<id>/pulls/<pullId>/rating`. Totals (per person, then averaged over people) are computed in the client (`src/app/models/rating.ts`), never stored. Cards show the latest rated pull. A new criterion needs a migration, `CRITERIA` in `worker/ratings.ts` and `RATING_CRITERIA`.
+Any number of people can rate the same pull after tasting (the pull, never the recipe): seven criteria from the SCA cupping forms, 0–5 each. One row per person and pull in `espresso_pull_ratings` / `handbrew_pull_ratings` / `aeropress_pull_ratings`, saved via `PUT /api/<resource>/<id>/pulls/<pullId>/rating`. Totals (per person, then averaged over people) are computed in the client (`src/app/models/rating.ts`), never stored. Cards show the latest rated pull. A new criterion needs a migration, `CRITERIA` in `worker/ratings.ts` and `RATING_CRITERIA`.
 
 D1 has no row level security. `worker/ratings.ts` stands in for it and must stay the only code that touches the rating tables: every allowed user may read, everyone writes only their own row, and the user always comes from the verified session, never from the request. Responses carry the display name, not the email address.
 

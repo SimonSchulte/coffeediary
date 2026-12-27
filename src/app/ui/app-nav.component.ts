@@ -18,6 +18,10 @@ import {RouterLink, RouterLinkActive} from '@angular/router';
         <mat-icon svgIcon="water_drop" />
         Handbrew
       </a>
+      <a routerLink="/aeropress" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon svgIcon="coffee_maker" />
+        AeroPress
+      </a>
       <span hidden routerLink="/extractions" routerLinkActive #extractions="routerLinkActive"></span>
     </nav>
   `,
@@ -42,11 +46,14 @@ import {RouterLink, RouterLinkActive} from '@angular/router';
     a {
       flex: 1;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      min-width: 0;
       border-radius: 16px;
+      font-size: 0.8125rem;
       font-weight: 600;
+      line-height: 1.3;
       color: #dcbf9f;
       text-decoration: none;
 
