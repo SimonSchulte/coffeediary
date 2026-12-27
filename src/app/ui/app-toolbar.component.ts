@@ -31,6 +31,12 @@ import {AuthService} from '../services/auth.service';
         d="M0 7C30 4 40 1 90 6S190 9 250 6 350 10 400 6V11C360 16 300 9 240 12S130 17 80 12 25 10 0 13Z" />
     </svg>
     <mat-menu #userMenu="matMenu">
+      @if (auth.isAdmin()) {
+        <a mat-menu-item routerLink="/personen">
+          <mat-icon svgIcon="group" />
+          Personen
+        </a>
+      }
       <button mat-menu-item (click)="auth.signOut()">
         <mat-icon svgIcon="logout" />
         Abmelden

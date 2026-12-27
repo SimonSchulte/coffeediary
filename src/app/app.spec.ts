@@ -28,7 +28,7 @@ describe('App', () => {
     await Promise.resolve(); // AuthService fragt /api/me per Microtask an
     const req = http.expectOne('/api/me');
     if (meResponse === 'user') {
-      req.flush({ email: 'simon@example.com', name: 'Simon', picture: null });
+      req.flush({ email: 'simon@example.com', name: 'Simon', picture: null, role: 'member' });
     } else if (meResponse === 'down') {
       req.error(new ProgressEvent('error'));
     } else {

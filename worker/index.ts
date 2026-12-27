@@ -2,6 +2,7 @@ import {authenticate, loginWithGoogle, logout} from './auth';
 import {Env} from './env';
 import {HttpError, json} from './http';
 import {handleResource, RESOURCES} from './resources';
+import {handleUsers} from './users';
 
 export default {
   async fetch(request, env): Promise<Response> {
@@ -63,10 +64,15 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
     throw new HttpError(404, 'Nicht gefunden');
   }
 
-  const user = await authenticate(request, env);
+  // App-Start und Personenverwaltung prüfen Zugang und Rolle immer direkt in der Datenbank.
+  const fresh = segments[0] === 'me' || segments[0] === 'users';
+  const user = await authenticate(request, env, {fresh});
 
   if (segments[0] === 'me' && segments.length === 1) {
     return json(user);
+  }
+  if (segments[0] === 'users' && segments.length === 1) {
+    return handleUsers(request, env, user);
   }
 
   const [resource, rawId, sub, rawPullId, pullSub, ...rest] = segments;
