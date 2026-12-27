@@ -7,7 +7,7 @@ Erstimport der Daten sind fertig. Hintergrund: [`MIGRATION_CLOUDFLARE.md`](MIGRA
 
 - [x] Account `0d1c2edb9b5982ba28c02a390f4d5ff2`, workers.dev-Subdomain `altrophie-aequitas`.
 - [x] Worker **`coffeediary`** angelegt, erreichbar unter <https://coffeediary.altrophie-aequitas.workers.dev>
-      (bis zum ersten echten Deploy zeigt er nur „wird gerade eingerichtet“).
+      – live seit 27.12.2026.
 - [x] D1-Binding `DB` → Datenbank `coffeediary`.
 - [x] Secret **`SESSION_SECRET`** zufällig erzeugt und direkt am Worker gespeichert – bleibt bei jedem Deploy
       erhalten, muss nirgends sonst hinterlegt werden.
@@ -39,11 +39,11 @@ Erstimport der Daten sind fertig. Hintergrund: [`MIGRATION_CLOUDFLARE.md`](MIGRA
 
 ## 4. Erst-Deploy & Test
 
-- [ ] PR mergen → der Workflow **Deploy to Cloudflare** startet automatisch (der Konfigurations-Check sagt
+- [x] PR mergen → der Workflow **Deploy to Cloudflare** startet automatisch (der Konfigurations-Check sagt
       genau, was ggf. noch fehlt; danach über *Actions → Deploy to Cloudflare → Run workflow* neu starten).
       Unkritisch: Die alte App auf GitHub Pages kommt aus dem Branch `gh-pages` und läuft unverändert weiter.
-- [ ] App auf dem Smartphone öffnen und durchklicken:
-  - [ ] Login mit Google (alle drei freigeschalteten Konten möglich)
+- [x] App auf dem Smartphone öffnen und durchklicken:
+  - [x] Login mit Google (alle drei freigeschalteten Konten möglich)
   - [ ] Espresso-Liste, Archiv, neuer Bezug, Bearbeiten, Archivieren, Wiederherstellen
   - [ ] Handbrews: Liste, neuer Aufguss, Archiv
   - [ ] Espresso löschen (ging unter Supabase nicht, entfernt jetzt auch die Bezüge)
