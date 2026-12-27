@@ -6,12 +6,13 @@ import {SnackBarService} from '../services/snack-bar.service';
 import CoffeeDialog, {CoffeeDialogData} from './coffee-dialog.component';
 
 describe('CoffeeDialog', () => {
-  const api = {create: jasmine.createSpy(), update: jasmine.createSpy()};
+  const api = {getAll: jasmine.createSpy(), create: jasmine.createSpy(), update: jasmine.createSpy()};
   const entries = {espresso: null, handbrew: null, aeropress: null};
 
   beforeEach(() => {
     api.create.calls.reset();
     api.update.calls.reset();
+    api.getAll.and.resolveTo([]);
     api.create.and.resolveTo(entries);
     api.update.and.resolveTo(entries);
   });
@@ -61,6 +62,43 @@ describe('CoffeeDialog', () => {
       methods: ['espresso', 'handbrew', 'aeropress'],
       espresso: {grinder_setting: 4.25, gramms: 18, ratio: 2, runtime: 25},
     });
+  });
+
+  it('übernimmt einen vorhandenen Kaffee und bietet nur an, was im Tab noch fehlt', async () => {
+    api.getAll.and.resolveTo([
+      {coffee_id: 4, name: 'Cuba', vendor: 'R', methods: ['espresso']},
+      {coffee_id: 5, name: 'Kenia', vendor: 'R', methods: ['aeropress']},
+    ]);
+    const d = await render({method: 'aeropress'});
+    d.el.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    await d.stable();
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    expect(options.map((o) => o.textContent!.trim())).toEqual(['Neu eingeben', 'Cuba R']);
+    options[1].click();
+    await d.stable();
+    expect(d.field('name')).toBeNull();
+    expect(d.field('ratio')).toBeNull();
+    expect([0, 1, 2].map((i) => d.method(i).checked)).toEqual([true, false, true]);
+    d.submit();
+    await d.stable();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.update).toHaveBeenCalledOnceWith(4, {
+      name: 'Cuba',
+      vendor: 'R',
+      methods: ['espresso', 'aeropress'],
+      espresso: null,
+    });
+  });
+
+  it('lässt sich auch ohne Kaffeeliste nutzen', async () => {
+    api.getAll.and.rejectWith(new Error('offline'));
+    const d = await render({method: 'aeropress'});
+    expect(d.el.querySelector('mat-select')).toBeNull();
+    d.type('name', 'Cuba');
+    d.type('vendor', 'R');
+    d.submit();
+    await d.stable();
+    expect(api.create).toHaveBeenCalledTimes(1);
   });
 
   it('speichert nicht ohne Zubereitung', async () => {
