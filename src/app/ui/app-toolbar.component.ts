@@ -4,12 +4,13 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
 import {RouterLink} from '@angular/router';
 import {AuthService} from '../services/auth.service';
+import {AeropressIcon} from './aeropress-icon.component';
 
 /** Espresso-Kopf mit Crema-Kante; scrollt mit, navigiert wird unten. */
 @Component({
   selector: 'app-toolbar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatMenuModule, RouterLink],
+  imports: [AeropressIcon, MatButtonModule, MatIconModule, MatMenuModule, RouterLink],
   template: `
     <header>
       <a class="brand" routerLink="/espressos">Coffee Diary</a>
@@ -40,6 +41,10 @@ import {AuthService} from '../services/auth.service';
       <a mat-menu-item href="/datenschutz">
         <mat-icon svgIcon="shield" />
         Datenschutz
+      </a>
+      <a mat-menu-item href="https://icons8.de" target="_blank" rel="noopener">
+        <cd-aeropress-icon matMenuItemIcon class="mat-icon mat-icon-no-color" />
+        AeroPress-Icon von Icons8
       </a>
       <button mat-menu-item (click)="auth.signOut()">
         <mat-icon svgIcon="logout" />

@@ -67,13 +67,16 @@ export const RESOURCES: Record<string, ResourceConfig> = {
   },
 };
 
-/** Eintrag `t` mit Name und Rösterei seines Kaffees `c` und den vorhandenen Zubereitungen (`methods`). */
-export const ENTRY_COLUMNS = `t.*, c.name, c.vendor, concat_ws(',', ${Object.values(RESOURCES)
+/** Vorhandene Zubereitungen des Kaffees `c`, mit Komma getrennt. */
+export const METHODS_COLUMN = `concat_ws(',', ${Object.values(RESOURCES)
   .map(
     ({method, table}) =>
       `(SELECT '${method}' FROM ${table} m WHERE m.coffee_id = c.id)`,
   )
   .join(', ')}) AS methods`;
+
+/** Eintrag `t` mit Name und Rösterei seines Kaffees `c` und den vorhandenen Zubereitungen (`methods`). */
+export const ENTRY_COLUMNS = `t.*, c.name, c.vendor, ${METHODS_COLUMN}`;
 
 type Row = Record<string, unknown>;
 

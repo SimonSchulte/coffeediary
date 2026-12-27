@@ -36,7 +36,7 @@ Routing is in `src/app/app.routes.ts` and uses lazy `loadComponent` for feature 
 
 ### Coffees and brew methods
 
-A coffee (`coffees`: name, vendor) is shared by all brew methods. `espressos`, `handbrews` and `aeropresses` hold at most one entry per coffee (`coffee_id`), with its own recipe, archive flag, pulls and ratings. API entries carry `name`, `vendor`, `coffee_id` and `methods` from the join. Create and rename only via `/api/coffees`; creating links to an existing coffee with the same name and vendor unless it already has that brew method. AeroPress water is always 200 ml (`AEROPRESS_WATER_ML`) and not stored.
+A coffee (`coffees`: name, vendor) is shared by all brew methods. `espressos`, `handbrews` and `aeropresses` hold at most one entry per coffee (`coffee_id`), with its own recipe, archive flag, pulls and ratings. API entries carry `name`, `vendor`, `coffee_id` and `methods` from the join. Create and rename only via `/api/coffees`; the create dialog also offers existing coffees (`GET /api/coffees`) that lack the current brew method. Creating links to an existing coffee with the same name and vendor unless it already has that brew method. AeroPress water is always 200 ml (`AEROPRESS_WATER_ML`) and not stored.
 
 Never rebuild a parent table in a migration (`DROP TABLE` + recreate): D1 enforces foreign keys, so the cascade deletes pulls and ratings. Use `ALTER TABLE`.
 
@@ -60,7 +60,7 @@ Angular Material (`@angular/material` + `@angular/cdk`) is the component library
 
 - Theme and `--cd-*` tokens (light and dark) live in `src/styles.scss`, shared classes (`.cd-page`, `.cd-card`, `.cd-log`, `.cd-dialog`, …) in `src/styles/_components.scss`. Use tokens instead of hard-coded colors.
 - Fonts are self-hosted via fontsource: Caprasimo for names and key numbers, Figtree for everything else.
-- Icons are inline SVGs: add new ones to `src/app/ui/icons.ts` and use `<mat-icon svgIcon="name" />`. There is no icon font.
+- Icons are inline SVGs: add new ones to `src/app/ui/icons.ts` and use `<mat-icon svgIcon="name" />`. There is no icon font. Exception: `cd-aeropress-icon` is a PNG mask from Icons8; its free license requires the Icons8 link in the user menu, so keep it.
 - Touch targets are at least 44 px; check changes at 320 px and 375 px width and in landscape.
 
 ## Code style

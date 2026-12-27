@@ -1,6 +1,6 @@
 import {Env} from './env';
 import {HttpError, json, readJson} from './http';
-import {ENTRY_COLUMNS, RESOURCES, toJson} from './resources';
+import {ENTRY_COLUMNS, METHODS_COLUMN, RESOURCES, toJson} from './resources';
 
 /** Spalten des Espresso-Rezepts; die anderen Zubereitungen haben ihre Werte nur am Bezug. */
 const RECIPE = ['gramms', 'ratio', 'grinder_setting', 'runtime'] as const;
@@ -8,6 +8,7 @@ const RECIPE = ['gramms', 'ratio', 'grinder_setting', 'runtime'] as const;
 type Row = Record<string, unknown>;
 
 /**
+ * `GET /api/coffees`: alle Kaffees mit ihren Zubereitungen, auch archivierte.
  * `POST /api/coffees` und `PATCH /api/coffees/<id>`: ein Kaffee mit seinen Zubereitungen.
  * Body: `{name, vendor, methods: ['espresso', …], espresso?: Rezept}`. `methods` ergänzt nur, entfernt wird über das
  * Archiv der Zubereitung. Antwort: der Eintrag je Zubereitung oder `null`.
@@ -17,6 +18,7 @@ export async function handleCoffees(
   env: Env,
   id: number | null,
 ): Promise<Response> {
+  if (id === null && request.method === 'GET') return json(await listCoffees(env));
   if (request.method !== (id === null ? 'POST' : 'PATCH')) {
     throw new HttpError(405, 'Methode nicht erlaubt');
   }
@@ -71,6 +73,17 @@ export async function handleCoffees(
     }),
   ]);
   return json(await entriesOf(env, coffee.results[0].id), {status: rename ? 200 : 201});
+}
+
+async function listCoffees(env: Env): Promise<Row[]> {
+  const {results} = await env.DB.prepare(
+    `SELECT c.id AS coffee_id, c.name, c.vendor, ${METHODS_COLUMN} FROM coffees c
+     ORDER BY c.name COLLATE NOCASE, c.id`,
+  ).all<Row>();
+  return results.map((row) => ({
+    ...row,
+    methods: String(row['methods']).split(',').filter(Boolean),
+  }));
 }
 
 /**

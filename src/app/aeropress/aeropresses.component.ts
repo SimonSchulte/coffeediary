@@ -11,6 +11,7 @@ import CoffeeDialog, {CoffeeDialogData} from '../coffees/coffee-dialog.component
 import {SnackBarService} from '../services/snack-bar.service';
 import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
+import {AeropressIcon} from '../ui/aeropress-icon.component';
 import {ListState} from '../ui/list-state.component';
 import {AeropressCardComponent} from './aeropress-card.component';
 import NewAeropressPullDialog from './new-aeropress-pull-dialog.component';
@@ -19,7 +20,7 @@ import NewAeropressPullDialog from './new-aeropress-pull-dialog.component';
 @Component({
   selector: 'app-aeropresses',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, RouterLink, ListState, AeropressCardComponent],
+  imports: [AeropressIcon, MatButtonModule, MatIconModule, RouterLink, ListState, AeropressCardComponent],
   template: `
     <section class="cd-page">
       @if (archived()) {
@@ -58,7 +59,7 @@ import NewAeropressPullDialog from './new-aeropress-pull-dialog.component';
                 <mat-icon svgIcon="inventory_2" />
                 <p>Das Archiv ist leer. Hier landen Bohnen, die du gerade nicht trinkst.</p>
               } @else {
-                <mat-icon svgIcon="coffee_maker" />
+                <cd-aeropress-icon />
                 <h2>Noch kein Kaffee</h2>
                 <p>Leg deine erste Bohne für die AeroPress an.</p>
                 <button matButton="filled" (click)="create()">Kaffee anlegen</button>
