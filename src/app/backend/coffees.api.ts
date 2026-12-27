@@ -10,7 +10,7 @@ export class CoffeesApi {
   private http = inject(HttpClient);
   private url = `${inject(API_BASE_URL)}/coffees`;
 
-  /** Alle Kaffees nach Name, auch wenn sie überall archiviert sind. */
+  /** Kaffees nach Name, ohne die überall archivierten. */
   getAll(): Promise<Coffee[]> {
     return firstValueFrom(this.http.get<Coffee[]>(this.url));
   }
