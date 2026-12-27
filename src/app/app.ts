@@ -1,43 +1,66 @@
-import {Component, effect, ElementRef, inject, signal, viewChild} from '@angular/core';
-import {RouterOutlet} from '@angular/router';
-import {MatSnackBarModule} from '@angular/material/snack-bar';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {RouterOutlet} from '@angular/router';
 import {AuthService} from './services/auth.service';
-import AppToolbar from './ui/app-toolbar.component';
-import {AppFooter} from './ui/app-footer.component';
+import {AppNav} from './ui/app-nav.component';
+import {AppToolbar} from './ui/app-toolbar.component';
+import {Glass} from './ui/glass.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, MatSnackBarModule, MatIconModule, MatProgressSpinnerModule, AppToolbar, AppFooter],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterOutlet, MatButtonModule, MatIconModule, AppToolbar, AppNav, Glass],
   template: `
-    <app-toolbar></app-toolbar>
-    <main class="app-content">
-      @if (!auth.ready()) {
-        <div class="auth-block">
-          <mat-spinner diameter="40"></mat-spinner>
-        </div>
-      } @else if (!auth.loggedIn()) {
-        <div class="auth-block">
-          <mat-icon class="auth-icon">lock</mat-icon>
-          <h2>Login erforderlich</h2>
-          <p class="auth-sub">Melde dich an, um deine Espressi zu protokollieren.</p>
-          <div #googleButton class="auth-button"></div>
-          @if (auth.error() ?? buttonError(); as error) {
-            <p class="auth-error">{{ error }}</p>
-          }
-        </div>
-      } @else {
-        <router-outlet></router-outlet>
+    <app-toolbar />
+    <main>
+      @switch (auth.status()) {
+        @case ('checking') {
+          <div class="gate" role="status" aria-label="Lädt">
+            <cd-glass [amount]="36" />
+          </div>
+        }
+        @case ('offline') {
+          <div class="cd-state gate" role="alert">
+            <mat-icon svgIcon="cloud_off" />
+            <h2>Keine Verbindung</h2>
+            <p>Der Server ist gerade nicht erreichbar. Deine Einträge sind sicher gespeichert.</p>
+            <button matButton="filled" (click)="auth.checkSession()">Erneut versuchen</button>
+          </div>
+        }
+        @case ('loggedOut') {
+          <div class="gate">
+            <cd-glass [amount]="36" />
+            <h1>Was war noch mal der Mahlgrad?</h1>
+            <p>Melde dich an, um deine Rezepte und Bezüge zu sehen.</p>
+            <div #googleButton class="google"></div>
+            @if (auth.error() ?? buttonError(); as error) {
+              <p class="error" role="alert">{{ error }}</p>
+            }
+            <p class="contact">Zugang gewünscht? notenspicker[at]gmail.com</p>
+          </div>
+        }
+        @case ('loggedIn') {
+          <router-outlet />
+        }
       }
     </main>
-    <app-footer></app-footer>
+    @if (auth.loggedIn()) {
+      <app-nav />
+    }
   `,
-  styleUrl: './app.scss'
+  styleUrl: './app.scss',
 })
 export class App {
   protected readonly auth = inject(AuthService);
-  protected readonly title = signal('coffeediary');
   protected readonly buttonError = signal<string | null>(null);
   private readonly googleButton = viewChild<ElementRef<HTMLElement>>('googleButton');
 
@@ -47,7 +70,9 @@ export class App {
       if (el) {
         this.auth
           .renderGoogleButton(el)
-          .catch(() => this.buttonError.set('Google-Login konnte nicht geladen werden.'));
+          .catch(() =>
+            this.buttonError.set('Google-Login konnte nicht geladen werden. Bitte Seite neu laden.'),
+          );
       }
     });
   }

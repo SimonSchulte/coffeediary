@@ -8,6 +8,7 @@ import {
   NewEspressoInput,
   NewEspressoPullInput,
 } from '../models/espresso';
+import {PullRating, Scores} from '../models/rating';
 import {API_BASE_URL} from './api.config';
 
 @Injectable({providedIn: 'root'})
@@ -50,16 +51,22 @@ export class EspressosApi {
     return firstValueFrom(this.http.delete<Espresso[]>(`${this.url}/${id}`));
   }
 
-  async getAllExtractions(espresso_id: number): Promise<EspressoPull[]> {
-    try {
-      return await firstValueFrom(this.http.get<EspressoPull[]>(`${this.url}/${espresso_id}/pulls`));
-    } catch (error) {
-      console.error('Fehler beim Laden der Bezüge:', error);
-      return [];
-    }
+  getAllExtractions(espresso_id: number): Promise<EspressoPull[]> {
+    return firstValueFrom(this.http.get<EspressoPull[]>(`${this.url}/${espresso_id}/pulls`));
   }
 
   async updateDefaultRecipe(id: number, recipe: EspressoRecipe): Promise<void> {
     await this.update(id, recipe);
+  }
+
+  /** Speichert die Noten der angemeldeten Person; liefert den Bezug mit den Noten aller Personen. */
+  async ratePull(pull: EspressoPull, scores: Scores): Promise<EspressoPull> {
+    const ratings = await firstValueFrom(
+      this.http.put<PullRating[]>(
+        `${this.url}/${pull.espresso_id}/pulls/${pull.id}/rating`,
+        scores,
+      ),
+    );
+    return {...pull, ratings};
   }
 }

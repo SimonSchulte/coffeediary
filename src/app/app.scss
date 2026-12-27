@@ -1,56 +1,51 @@
 :host {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
   min-height: 100dvh;
-  background: var(--mat-sys-surface);
 }
 
-.app-content {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+main {
+  flex: 1;
 }
 
-.auth-block {
+.gate {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 70vh;
-  padding: 24px;
+  gap: 14px;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 12vh 24px 32px;
   text-align: center;
-}
 
-.auth-icon {
-  font-size: 56px;
-  width: 56px;
-  height: 56px;
-  color: var(--mat-sys-tertiary);
-  margin-bottom: 8px;
-}
+  cd-glass {
+    width: 116px;
+    margin-bottom: 10px;
+  }
 
-.auth-block h2 {
-  margin: 0;
-}
+  h1 {
+    font-size: clamp(1.875rem, 9vw, 2.5rem);
+  }
 
-.auth-sub {
-  color: var(--mat-sys-on-surface-variant);
-  max-width: 320px;
-  margin: 0 0 16px;
-}
+  p {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
 
-.auth-button {
-  min-height: 44px;
-  min-width: 240px;
-  display: flex;
-  justify-content: center;
-}
+  .google {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 10px;
+    color-scheme: light; // sonst malt Chrome hinter dem Google-iframe eine weiße Fläche
+  }
 
-.auth-error {
-  color: var(--mat-sys-error);
-  max-width: 320px;
-  margin: 8px 0 0;
+  .error {
+    color: var(--mat-sys-error);
+  }
+
+  .contact {
+    margin-top: 24px;
+    font-size: 0.875rem;
+  }
 }

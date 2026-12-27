@@ -1,228 +1,175 @@
-import {Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy, inject} from '@angular/core';
-import {SnackBarService} from '../services/snack-bar.service';
-
-import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {MatIconModule} from '@angular/material/icon';
-import {MatExpansionModule} from '@angular/material/expansion';
+import {ChangeDetectionStrategy, Component, inject, input, resource} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
-
-import NewEspressoDialog from './new-espresso-dialog.component';
-import NewExtractionDialogComponent, {NewExtractionDialogData} from './new-extraction-dialog.component';
-import EditEspressoDialogComponent, {EditEspressoDialogData} from './edit-espresso-dialog.component';
+import {MatIconModule} from '@angular/material/icon';
+import {RouterLink} from '@angular/router';
 import {EspressosApi} from '../backend/espressos.api';
-import {Espresso} from '../models/espresso';
-import {Router} from '@angular/router';
+import {Espresso, EspressoPull} from '../models/espresso';
+import {byLastUse} from '../models/pulls';
+import {SnackBarService} from '../services/snack-bar.service';
+import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
+import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
+import {ListState} from '../ui/list-state.component';
 import {EspressoCardComponent} from './espresso-card.component';
+import EspressoDialog from './espresso-dialog.component';
+import NewExtractionDialog from './new-extraction-dialog.component';
 
+/** Aktive Espressi bzw. – mit `archived` aus den Routendaten – das Archiv. */
 @Component({
   selector: 'app-espressos',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    MatProgressSpinnerModule,
-    MatIconModule,
-    MatButtonModule,
-    MatExpansionModule,
-    EspressoCardComponent,
-  ],
+  imports: [MatButtonModule, MatIconModule, RouterLink, ListState, EspressoCardComponent],
   template: `
-    <section class="espresso-section">
-      <header class="espresso-section-header">
-        <h2>Espressi</h2>
-      </header>
-
-      @if (loading) {
-        <div class="espresso-loading">
-          <mat-progress-spinner mode="indeterminate" diameter="48"></mat-progress-spinner>
-          <p>Extracting Espressi&hellip;</p>
-        </div>
+    <section class="cd-page">
+      @if (archived()) {
+        <header class="cd-page-head cd-page-head--back">
+          <a matIconButton routerLink="/espressos" aria-label="Zurück zu Espresso">
+            <mat-icon svgIcon="arrow_back" />
+          </a>
+          <h1>Espresso-Archiv</h1>
+        </header>
       } @else {
-        <mat-accordion class="espresso-accordion">
-          @for (e of espressosList; track e.id) {
+        <header class="cd-page-head">
+          <h1>Espresso</h1>
+          <a matIconButton routerLink="/espressos/archiv" aria-label="Archiv">
+            <mat-icon svgIcon="inventory_2" />
+          </a>
+          <button matIconButton aria-label="Neuer Espresso" (click)="create()">
+            <mat-icon svgIcon="add" />
+          </button>
+        </header>
+      }
+
+      @if (list.hasValue()) {
+        <div class="cd-grid">
+          @for (e of list.value(); track e.id) {
             <app-espresso-card
               [espresso]="e"
-              (newExtraction)="openExtractionDialog($event)"
-              (viewExtractions)="goToExtractions($event)"
-              (edit)="editEspresso($event)"
-              (archive)="archiveEspresso($event)" />
+              [archived]="archived()"
+              (newPull)="recordPull(e)"
+              (rate)="rate(e, $event)"
+              (edit)="edit(e)"
+              (archive)="archive(e)"
+              (restore)="restore(e)" />
+          } @empty {
+            <div class="cd-state">
+              @if (archived()) {
+                <mat-icon svgIcon="inventory_2" />
+                <p>Das Archiv ist leer. Hier landen Espressi, die du gerade nicht trinkst.</p>
+              } @else {
+                <mat-icon svgIcon="local_cafe" />
+                <h2>Noch kein Espresso</h2>
+                <p>Leg deine erste Bohne mit Mahlgrad und Rezept an.</p>
+                <button matButton="filled" (click)="create()">Espresso anlegen</button>
+              }
+            </div>
           }
-        </mat-accordion>
-
-        @if (espressosList.length === 0) {
-          <div class="espresso-empty">
-            <mat-icon class="espresso-empty-icon">coffee_maker</mat-icon>
-            <p>Noch keine Espressi. Tippe auf <strong>+ Neu</strong>, um anzufangen.</p>
-          </div>
-        }
+        </div>
+      } @else {
+        <cd-list-state [failed]="!!list.error()" (retry)="list.reload()" />
       }
     </section>
-
-    <button
-      mat-fab
-      extended
-      class="cd-fab"
-      aria-label="Neuer Espresso"
-      (click)="createNewCoffee()">
-      <mat-icon>add</mat-icon>
-      Neu
-    </button>
   `,
-  styles: [
-    `
-      .espresso-section {
-        padding: 16px 16px 96px;
-        max-width: 840px;
-        margin: 0 auto;
-      }
-
-      .espresso-section-header {
-        padding: 4px 4px 10px;
-      }
-
-      .espresso-section-header h2 {
-        margin: 0;
-        color: var(--mat-sys-on-surface);
-      }
-
-      .espresso-loading {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-        padding: 48px 0;
-        color: var(--mat-sys-on-surface-variant);
-      }
-
-      .espresso-accordion {
-        width: 100%;
-        display: block;
-      }
-
-      .espresso-empty {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-        padding: 48px 24px;
-        color: var(--mat-sys-on-surface-variant);
-        text-align: center;
-      }
-
-      .espresso-empty-icon {
-        font-size: 64px;
-        width: 64px;
-        height: 64px;
-        color: var(--cd-accent-crema);
-      }
-
-      .cd-fab {
-        position: fixed;
-        right: 20px;
-        bottom: 80px;
-        z-index: 50;
-        --mdc-extended-fab-container-color: var(--mat-sys-tertiary-container);
-        --mat-fab-extended-container-color: var(--mat-sys-tertiary-container);
-        color: var(--mat-sys-on-tertiary-container);
-        box-shadow: 0 6px 20px rgba(46, 21, 0, 0.25);
-      }
-
-      @media (max-width: 600px) {
-        .espresso-section {
-          padding: 8px 8px 110px;
-        }
-        .cd-fab {
-          right: 16px;
-          bottom: 72px;
-        }
-      }
-    `,
-  ],
 })
-export class EspressosComponent implements OnInit {
-  espressosList: Espresso[] = [];
-  loading = true;
+export class EspressosComponent {
+  readonly archived = input(false, {transform: (value: unknown) => value === true});
 
-  readonly dialog = inject(MatDialog);
-  private snackBar = inject(SnackBarService);
-  private espressos = inject(EspressosApi);
-  private cdr = inject(ChangeDetectorRef);
-  private router = inject(Router);
+  private readonly api = inject(EspressosApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(SnackBarService);
 
-  async createNewCoffee(): Promise<void> {
+  protected readonly list = resource({
+    params: () => ({archived: this.archived()}),
+    loader: async ({params}) => {
+      const rows = await (params.archived ? this.api.getArchived() : this.api.getAll());
+      return rows.sort(byLastUse((e) => e.espresso_pulls));
+    },
+  });
+
+  protected create(): void {
     this.dialog
-      .open(NewEspressoDialog, {
-        panelClass: 'cd-dialog',
-        autoFocus: 'first-tabbable',
-        maxWidth: '95vw',
-        width: '480px',
-      })
+      .open<EspressoDialog, null, Espresso>(EspressoDialog, FORM_DIALOG)
       .afterClosed()
-      .subscribe(async () => {
-        await this.extractEspressos();
+      .subscribe((created) => {
+        if (!created) return;
+        if (this.list.hasValue()) this.list.update((rows) => [created, ...(rows ?? [])]);
+        else this.list.reload();
+        this.snackBar.open('Espresso angelegt');
       });
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.extractEspressos();
+  protected edit(espresso: Espresso): void {
+    this.dialog
+      .open<EspressoDialog, Espresso, Espresso>(EspressoDialog, {...FORM_DIALOG, data: espresso})
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.patch(espresso.id, (e) => ({...e, ...saved}));
+        this.snackBar.open('Espresso gespeichert');
+      });
   }
 
-  async extractEspressos(): Promise<void> {
-    try {
-      this.loading = true;
-      const rows = await this.espressos.getAll();
-      this.espressosList = rows ?? [];
-    } catch (err) {
-      console.error('Failed to load espressos', err);
-      this.espressosList = [];
-    } finally {
-      this.loading = false;
-      this.cdr.detectChanges();
-    }
+  protected recordPull(espresso: Espresso): void {
+    this.dialog
+      .open<NewExtractionDialog, Espresso, EspressoPull>(NewExtractionDialog, {
+        ...FORM_DIALOG,
+        data: espresso,
+      })
+      .afterClosed()
+      .subscribe((pull) => {
+        if (!pull) return;
+        this.patch(espresso.id, (e) => ({...e, espresso_pulls: [...(e.espresso_pulls ?? []), pull]}));
+        this.snackBar.openWithAction('Bezug gespeichert', 'Bewerten', () => this.rate(espresso, pull));
+      });
   }
 
-  openExtractionDialog(e: Espresso): void {
-    const data: NewExtractionDialogData = {
-      espressoId: e.id,
-      grinder_setting: e.grinder_setting,
-      gramms: e.gramms,
+  protected rate(espresso: Espresso, pull: EspressoPull): void {
+    const data: RatingDialogData<EspressoPull> = {
+      name: espresso.name,
+      pull,
+      save: (scores) => this.api.ratePull(pull, scores),
     };
-    this.dialog.open(NewExtractionDialogComponent, {
-      data,
-      panelClass: 'cd-dialog',
-      autoFocus: 'first-tabbable',
-      maxWidth: '95vw',
-      width: '480px',
-    });
-  }
-
-  goToExtractions(e: Espresso): void {
-    this.router.navigate(['/extractions'], {queryParams: {espressoId: e.id}});
-  }
-
-  editEspresso(e: Espresso): void {
-    const data: EditEspressoDialogData = {id: e.id, name: e.name, vendor: e.vendor};
     this.dialog
-      .open(EditEspressoDialogComponent, {
-        data,
-        panelClass: 'cd-dialog',
-        autoFocus: 'first-tabbable',
-        maxWidth: '95vw',
-        width: '480px',
-      })
+      .open<RatingDialog, typeof data, EspressoPull>(RatingDialog, {...RATING_DIALOG, data})
       .afterClosed()
-      .subscribe(async (saved) => {
-        if (saved) await this.extractEspressos();
+      .subscribe((rated) => {
+        if (!rated) return;
+        this.patch(espresso.id, (e) => ({
+          ...e,
+          espresso_pulls: e.espresso_pulls?.map((p) => (p.id === rated.id ? rated : p)),
+        }));
+        this.snackBar.open('Bewertung gespeichert');
       });
   }
 
-  async archiveEspresso(e: Espresso): Promise<void> {
+  protected archive(espresso: Espresso): Promise<void> {
+    return this.move(espresso, true, `„${espresso.name}“ archiviert`);
+  }
+
+  protected restore(espresso: Espresso): Promise<void> {
+    return this.move(espresso, false, `„${espresso.name}“ wiederhergestellt`);
+  }
+
+  private async move(espresso: Espresso, archived: boolean, message: string): Promise<void> {
     try {
-      await this.espressos.setArchived(e.id, true);
-      this.snackBar.open(`„${e.name}" archiviert.`);
-      await this.extractEspressos();
+      await this.api.setArchived(espresso.id, archived);
+      this.list.update((rows) => rows?.filter((e) => e.id !== espresso.id));
+      this.snackBar.openWithUndo(message, () => this.undoMove(espresso, !archived));
     } catch {
-      this.snackBar.open('Fehler beim Archivieren.');
+      this.snackBar.open('Hat nicht geklappt. Bitte noch mal versuchen.');
     }
+  }
+
+  private async undoMove(espresso: Espresso, archived: boolean): Promise<void> {
+    try {
+      await this.api.setArchived(espresso.id, archived);
+      this.list.reload();
+    } catch {
+      this.snackBar.open('Rückgängig hat nicht geklappt. Bitte noch mal versuchen.');
+    }
+  }
+
+  private patch(id: number, change: (espresso: Espresso) => Espresso): void {
+    this.list.update((rows) => rows?.map((e) => (e.id === id ? change(e) : e)));
   }
 }

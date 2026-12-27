@@ -1,0 +1,352 @@
+// Bausteine, die Espresso- und Handbrew-Seiten gemeinsam nutzen.
+
+// ---------- Icons ----------
+.mat-icon {
+  display: inline-flex;
+
+  svg {
+    display: block;
+  }
+}
+
+a.mat-mdc-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// ---------- Seite ----------
+.cd-page {
+  display: block;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px max(var(--cd-gutter), env(safe-area-inset-right)) 32px
+    max(var(--cd-gutter), env(safe-area-inset-left));
+}
+
+.cd-page-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  margin-bottom: 14px;
+
+  h1 {
+    flex: 1;
+    min-width: 0;
+    font-size: clamp(1.75rem, 8vw, 2.25rem);
+  }
+
+  &.cd-page-head--back {
+    margin-left: -12px;
+
+    h1 {
+      font-size: clamp(1.375rem, 6vw, 1.875rem);
+    }
+  }
+}
+
+.cd-page-note {
+  margin: -8px 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.cd-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// ---------- Rezeptkarte ----------
+.cd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+  border-radius: var(--cd-radius-card);
+  background: var(--cd-foam);
+  box-shadow: var(--cd-shadow);
+
+  h2 {
+    font-size: 1.375rem;
+  }
+}
+
+.cd-card-body {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 48px;
+  column-gap: 14px;
+  align-items: start;
+}
+
+.cd-card-more {
+  margin: -8px -8px 0 0;
+}
+
+.cd-roaster {
+  margin: 2px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+// Gesamtnote der jüngsten Bewertung: die Zahl, an der man die Bohne wiedererkennt.
+.cd-score {
+  margin: 8px 0 2px;
+  font-family: var(--cd-display);
+  font-size: 2.25rem;
+  line-height: 1.1;
+
+  small {
+    margin-left: 6px;
+    font: 500 0.875rem/1 var(--mat-sys-body-large-font);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.cd-recipe-line span,
+.cd-log p span,
+.cd-score small {
+  white-space: nowrap;
+}
+
+.cd-recipe-line {
+  margin: 8px 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-breakdown {
+  margin: 0 0 4px;
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.cd-score + .cd-recipe-line,
+.cd-breakdown + .cd-recipe-line {
+  margin-top: 0;
+}
+
+.cd-rate.mat-mdc-button-base {
+  margin: 10px 0 0;
+}
+
+.cd-last {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  span {
+    white-space: nowrap;
+  }
+}
+
+.cd-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+
+  > :first-child {
+    flex: 1;
+  }
+}
+
+// ---------- Verlauf ----------
+.cd-log {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border-radius: var(--cd-radius-card);
+  background: var(--cd-foam);
+  box-shadow: var(--cd-shadow);
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 10px;
+    min-height: 72px;
+    padding: 10px 6px 10px 16px;
+
+    + li {
+      border-top: 1px solid var(--cd-line);
+    }
+  }
+
+  time,
+  small {
+    font-size: 0.875rem;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  small {
+    display: block;
+  }
+
+  p {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  strong {
+    font: 400 1.375rem/1 var(--cd-display);
+  }
+}
+
+// ---------- Zustände ----------
+.cd-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  text-align: center;
+
+  p {
+    max-width: 34ch;
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  > mat-icon {
+    width: 48px;
+    height: 48px;
+    color: var(--cd-accent-text);
+  }
+}
+
+.cd-skeleton {
+  height: 208px;
+  border-radius: var(--cd-radius-card);
+  background: var(--cd-foam);
+  animation: cd-breathe 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes cd-breathe {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+// ---------- Formulardialog ----------
+.cd-dialog {
+  form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: inherit;
+  }
+
+  .mat-mdc-dialog-title {
+    padding: 20px 20px 8px;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  .mat-mdc-dialog-content {
+    flex: 0 1 auto;
+    padding: 8px 20px 4px !important;
+    overscroll-behavior: contain;
+  }
+
+  .mat-mdc-form-field {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+
+  // Alle Felder sind Pflicht, das Sternchen sagt nichts.
+  .mat-mdc-form-field-required-marker {
+    display: none;
+  }
+
+  .mat-mdc-dialog-actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px 20px max(16px, env(safe-area-inset-bottom));
+
+    .mat-mdc-button-base {
+      margin: 0;
+    }
+
+    [type='submit'] {
+      flex: 1;
+    }
+  }
+}
+
+.cd-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+
+  // Platz für Hinweis und Fehlertext, bevor das nächste Feldlabel kommt.
+  .mat-mdc-form-field-subscript-wrapper {
+    padding-bottom: 6px;
+  }
+
+  // Handy im Querformat: alle Felder in eine Zeile, sonst muss man scrollen.
+  @media (max-height: 500px) and (min-width: 560px) {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+}
+
+.cd-preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  margin-bottom: 12px;
+
+  cd-glass {
+    width: 48px;
+  }
+
+  strong {
+    display: block;
+    font: 400 1.75rem/1.1 var(--cd-display);
+    color: var(--mat-sys-on-surface);
+  }
+
+  span {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+// Handy: Vollbild, die Aktionen folgen direkt auf die Felder – so bleiben sie über der Tastatur.
+@media (max-width: 600px), (max-height: 500px) {
+  .cd-dialog.mat-mdc-dialog-panel {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .cd-dialog {
+    --mat-dialog-container-shape: 0;
+
+    .mat-mdc-dialog-surface {
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .mat-mdc-dialog-content {
+      max-height: none;
+    }
+  }
+}
+
+// ---------- Snackbar über der Navigation ----------
+.mat-mdc-snack-bar-container.cd-snack {
+  margin-bottom: calc(var(--cd-nav-height) + env(safe-area-inset-bottom) + 8px);
+}

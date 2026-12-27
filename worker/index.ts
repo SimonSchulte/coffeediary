@@ -7,7 +7,7 @@ export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) {
-      return env.ASSETS.fetch(request);
+      return serveApp(request, env, url);
     }
 
     const cors = corsHeaders(request, env);
@@ -35,6 +35,21 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
+/**
+ * Kommt nur dran, wenn es keine passende Datei gibt. App-Routen bekommen die Startseite, fehlende Dateien ein 404:
+ * Mit dem Fallback von Static Assets käme für ein fehlendes Skript HTML zurück, das der Browser wegen `_headers`
+ * ein Jahr lang behalten würde.
+ */
+function serveApp(request: Request, env: Env, url: URL): Promise<Response> | Response {
+  if (/\.[a-z0-9]+$/i.test(url.pathname)) {
+    return new Response('Nicht gefunden', {
+      status: 404,
+      headers: {'Cache-Control': 'no-store'},
+    });
+  }
+  return env.ASSETS.fetch(new Request(new URL('/', url), request));
+}
+
 async function handleApi(request: Request, env: Env, pathname: string): Promise<Response> {
   const segments = pathname.split('/').filter(Boolean).slice(1); // ohne "api"
 
@@ -54,16 +69,27 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
     return json(user);
   }
 
-  const [resource, rawId, sub, ...rest] = segments;
+  const [resource, rawId, sub, rawPullId, pullSub, ...rest] = segments;
   const config = resource ? RESOURCES[resource] : undefined;
   if (!config || rest.length > 0) throw new HttpError(404, 'Nicht gefunden');
 
-  let id: number | null = null;
-  if (rawId !== undefined) {
-    id = Number(rawId);
-    if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, 'Ungültige ID');
-  }
-  return handleResource(request, env, config, id, sub);
+  return handleResource(
+    request,
+    env,
+    user,
+    config,
+    parseId(rawId),
+    sub,
+    parseId(rawPullId),
+    pullSub,
+  );
+}
+
+function parseId(raw: string | undefined): number | null {
+  if (raw === undefined) return null;
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, 'Ungültige ID');
+  return id;
 }
 
 /** CORS nur für explizit erlaubte Origins (z. B. die Capacitor-App); same-origin braucht keine Header. */
@@ -74,7 +100,7 @@ function corsHeaders(request: Request, env: Env): Record<string, string> | null 
   if (!allowed.includes(origin)) return null;
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',

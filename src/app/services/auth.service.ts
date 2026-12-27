@@ -1,4 +1,4 @@
-import {HttpClient} from '@angular/common/http';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {computed, inject, Injectable, signal} from '@angular/core';
 import {firstValueFrom} from 'rxjs';
 import {API_BASE_URL} from '../backend/api.config';
@@ -9,7 +9,7 @@ export interface User {
   picture: string | null;
 }
 
-/** Minimaler Ausschnitt der Google-Identity-Services-API (Script wird in index.html geladen). */
+/** Minimaler Ausschnitt der Google-Identity-Services-API (Script lädt erst der Login-Screen). */
 interface GoogleIdentity {
   accounts: {
     id: {
@@ -41,20 +41,33 @@ export class AuthService {
 
   readonly user = signal<User | null>(null);
   readonly loggedIn = computed(() => this.user() !== null);
-  /** `false`, bis die bestehende Session geprüft wurde – verhindert ein Aufblitzen des Login-Screens. */
-  readonly ready = signal(false);
   readonly error = signal<string | null>(null);
+
+  private readonly session = signal<'checking' | 'offline' | 'checked'>('checking');
+  /** `checking` verhindert ein Aufblitzen des Login-Screens, `offline` heißt: Session unbekannt. */
+  readonly status = computed(() => {
+    const session = this.session();
+    if (session !== 'checked') return session;
+    return this.loggedIn() ? 'loggedIn' : 'loggedOut';
+  });
 
   private initialized?: Promise<GoogleIdentity>;
 
   constructor() {
     // Erst nach der Konstruktion anfragen: der authInterceptor injiziert diesen Service selbst.
-    queueMicrotask(() =>
-      firstValueFrom(this.http.get<User>(`${this.api}/me`))
-        .then((user) => this.user.set(user))
-        .catch(() => this.user.set(null))
-        .finally(() => this.ready.set(true)),
-    );
+    queueMicrotask(() => this.checkSession());
+  }
+
+  async checkSession(): Promise<void> {
+    this.session.set('checking');
+    try {
+      this.user.set(await firstValueFrom(this.http.get<User>(`${this.api}/me`)));
+      this.session.set('checked');
+    } catch (error: unknown) {
+      // Nur 401/403 heißt „nicht angemeldet“ – alles andere ist ein Netz- oder Serverproblem.
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      this.session.set(status === 401 || status === 403 ? 'checked' : 'offline');
+    }
   }
 
   async renderGoogleButton(parent: HTMLElement): Promise<void> {
@@ -83,7 +96,7 @@ export class AuthService {
   private initGoogle(): Promise<GoogleIdentity> {
     this.initialized ??= Promise.all([
       firstValueFrom(this.http.get<{googleClientId: string}>(`${this.api}/auth/config`)),
-      waitForGoogleScript(),
+      loadGoogleScript(),
     ]).then(([config, google]) => {
       google.accounts.id.initialize({
         client_id: config.googleClientId,
@@ -112,14 +125,14 @@ export class AuthService {
   }
 }
 
-function waitForGoogleScript(): Promise<GoogleIdentity> {
+function loadGoogleScript(): Promise<GoogleIdentity> {
   return new Promise((resolve, reject) => {
-    const started = Date.now();
-    const check = () => {
-      if (window.google?.accounts?.id) return resolve(window.google);
-      if (Date.now() - started > 10_000) return reject(new Error('Google-Login konnte nicht geladen werden'));
-      setTimeout(check, 50);
-    };
-    check();
+    if (window.google) return resolve(window.google);
+    const fail = () => reject(new Error('Google-Login konnte nicht geladen werden'));
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.onload = () => (window.google ? resolve(window.google) : fail());
+    script.onerror = fail;
+    document.head.append(script);
   });
 }

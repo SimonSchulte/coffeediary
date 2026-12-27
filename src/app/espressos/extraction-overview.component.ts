@@ -1,191 +1,145 @@
-import {ChangeDetectorRef, Component, OnInit, ViewChild} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {MatTableDataSource, MatTableModule} from '@angular/material/table';
-import {MatPaginatorModule} from '@angular/material/paginator';
-import {MatSort, MatSortModule} from '@angular/material/sort';
-import {MatCardModule} from '@angular/material/card';
-import {EspressosApi} from '../backend/espressos.api';
-import {ActivatedRoute, Router} from '@angular/router';
+import {DatePipe, DecimalPipe} from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  numberAttribute,
+  resource,
+} from '@angular/core';
+import {MatButtonModule} from '@angular/material/button';
+import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
+import {MatMenuModule} from '@angular/material/menu';
+import {RouterLink} from '@angular/router';
+import {EspressosApi} from '../backend/espressos.api';
+import {Espresso, EspressoPull, EspressoRecipe} from '../models/espresso';
+import {scoreBreakdown} from '../models/rating';
 import {SnackBarService} from '../services/snack-bar.service';
-import {MatButtonModule, MatIconButton} from '@angular/material/button';
-import {EspressoPull} from '../models/espresso';
+import {RATING_DIALOG} from '../ui/dialog-options';
+import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
+import {PullScore} from '../ui/pull-score.component';
+import {ListState} from '../ui/list-state.component';
 
 @Component({
   selector: 'app-extraction-overview',
-  standalone: true,
-  imports: [CommonModule, MatTableModule, MatPaginatorModule, MatSortModule, MatCardModule, MatIconModule, MatIconButton, MatButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, MatMenuModule, RouterLink, ListState, PullScore],
   template: `
-    <mat-card appearance="outlined" class="extraction-card">
-      <div class="extraction-header">
-        <button mat-icon-button (click)="goBack()" aria-label="Zurück">
-          <mat-icon>arrow_back</mat-icon>
-        </button>
-        <h2>Bezüge</h2>
-      </div>
-      <div class="table-scroll">
-      <table mat-table [dataSource]="dataSource" matSort class="mat-elevation-z0 extraction-table">
-        <!-- Datum Column -->
-        <ng-container matColumnDef="created_at">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>
-            <mat-icon>calendar_today</mat-icon>
-          </th>
-          <td mat-cell *matCellDef="let element">{{ element.created_at | date:'dd.MM.yy' }}</td>
-        </ng-container>
-        <!-- Mahlgrad Column -->
-        <ng-container matColumnDef="grinder_setting">
-          <th mat-header-cell *matHeaderCellDef>
-            <mat-icon>settings</mat-icon>
-          </th>
-          <td mat-cell *matCellDef="let element">{{ element.grinder_setting }}</td>
-        </ng-container>
-        <!-- Bohnen Column -->
-        <ng-container matColumnDef="gramms">
-          <th mat-header-cell *matHeaderCellDef>
-            <mat-icon>scale</mat-icon>
-          </th>
-          <td mat-cell *matCellDef="let element">{{ element.gramms }}</td>
-        </ng-container>
-        <!-- Bezug Column -->
-        <ng-container matColumnDef="runtime">
-          <th mat-header-cell *matHeaderCellDef>
-            <mat-icon>timer</mat-icon>
-          </th>
-          <td mat-cell *matCellDef="let element">{{ element.runtime }}</td>
-        </ng-container>
-        <!-- Ratio Column -->
-        <ng-container matColumnDef="ratio">
-          <th mat-header-cell *matHeaderCellDef>
-            <mat-icon>double_arrow</mat-icon>
-          </th>
-          <td mat-cell *matCellDef="let element"> 1:{{ (element.output / element.gramms) | number:'1.2-2' }}</td>
-          >
-        </ng-container>
-        <!-- Output Column -->
-        <ng-container matColumnDef="output">
-          <th mat-header-cell *matHeaderCellDef>
-            <mat-icon>output</mat-icon>
-          </th>
-          <td mat-cell *matCellDef="let element">{{ element.output }}g</td>
-        </ng-container>
-        <!-- Publish Column -->
-        <ng-container matColumnDef="publish">
-          <th mat-header-cell *matHeaderCellDef>
-            <mat-icon>publish</mat-icon>
-          </th>
-          <td mat-cell *matCellDef="let element">
-            <button mat-icon-button (click)="publishExtraction(element)" aria-label="Als Standardrezept übernehmen">
-              <mat-icon>publish</mat-icon>
-            </button>
-          </td>
-        </ng-container>
+    <section class="cd-page">
+      <header class="cd-page-head cd-page-head--back">
+        <a matIconButton [routerLink]="data.hasValue() && data.value().espresso.archived ? '/espressos/archiv' : '/espressos'"
+           aria-label="Zurück">
+          <mat-icon svgIcon="arrow_back" />
+        </a>
+        <h1>{{ data.hasValue() ? data.value().espresso.name : 'Bezüge' }}</h1>
+      </header>
 
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-      </table>
-      </div>
-      <mat-paginator [pageSize]="15" [hidePageSize]="true"></mat-paginator>
-    </mat-card>
-  `,
-  styles: [
-    `
-      .extraction-card {
-        margin: 16px;
-        padding: 16px;
-        background: var(--mat-sys-surface-container-low);
-      }
-
-      @media (min-width: 600px) {
-        .extraction-card {
-          margin: 24px auto;
-          max-width: 960px;
+      @if (data.hasValue()) {
+        @if (data.value().pulls.length) {
+          <ol class="cd-log">
+            @for (pull of data.value().pulls; track pull.id) {
+              <li>
+                <div>
+                  <time [attr.datetime]="pull.created_at">{{ pull.created_at | date: 'd. MMM y, HH:mm' }}</time>
+                  <p>
+                    {{ pull.gramms | number }} g auf {{ pull.output | number }} g in {{ pull.runtime | number }} s,
+                    Ratio 1:{{ pull.output / pull.gramms | number: '1.1-2' }}, <span>Mahlgrad {{ pull.grinder_setting | number }}</span>
+                  </p>
+                  @if (breakdown(pull); as names) {
+                    <small>{{ names }}</small>
+                  }
+                </div>
+                <cd-pull-score [pull]="pull" (rate)="rate(pull)" />
+                <button matIconButton [matMenuTriggerFor]="menu" aria-label="Weitere Aktionen">
+                  <mat-icon svgIcon="more_vert" />
+                </button>
+                <mat-menu #menu="matMenu">
+                  <button mat-menu-item (click)="useAsRecipe(pull)">
+                    <mat-icon svgIcon="bookmark_added" />
+                    Als Rezept übernehmen
+                  </button>
+                </mat-menu>
+              </li>
+            }
+          </ol>
+        } @else {
+          <div class="cd-state">
+            <mat-icon svgIcon="history" />
+            <p>Noch kein Bezug mit diesem Espresso.</p>
+          </div>
         }
+      } @else {
+        <cd-list-state [failed]="!!data.error()" (retry)="data.reload()" />
       }
-
-      .extraction-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        margin: -8px 0 8px -8px;
-      }
-
-      .extraction-header h2 {
-        margin: 0;
-      }
-
-      .table-scroll {
-        width: 100%;
-        overflow-x: auto;
-        margin-bottom: 12px;
-        mask-image: linear-gradient(to right, black 0%, black 92%, transparent 100%);
-        -webkit-mask-image: linear-gradient(to right, black 0%, black 92%, transparent 100%);
-      }
-
-      .extraction-table {
-        width: 100%;
-        background: transparent;
-        font-variant-numeric: tabular-nums;
-        font-size: 0.85rem;
-      }
-
-      .extraction-table .mat-mdc-header-cell {
-        color: var(--mat-sys-on-surface-variant);
-      }
-
-      .extraction-table .mat-mdc-header-cell mat-icon {
-        color: var(--mat-sys-tertiary);
-      }
-
-      .extraction-table th,
-      .extraction-table td {
-        white-space: nowrap;
-        border-bottom-color: var(--mat-sys-outline-variant);
-      }
-
-      .extraction-table th.mat-mdc-header-cell.created_at,
-      .extraction-table td.mat-mdc-cell.created_at {
-        min-width: 110px;
-      }
-    `
-  ]
+    </section>
+  `,
 })
-export class ExtractionOverviewComponent implements OnInit {
-  displayedColumns: string[] = ['created_at', 'grinder_setting', 'gramms', 'runtime', 'ratio', 'output', 'publish'];
-  dataSource = new MatTableDataSource<EspressoPull>([]);
-  @ViewChild(MatSort) sort!: MatSort;
+export class ExtractionOverviewComponent {
+  /** Kommt aus dem Query-Parameter gleichen Namens. */
+  readonly espressoId = input.required({transform: numberAttribute});
 
-  constructor(private espressos: EspressosApi,
-              private route: ActivatedRoute,
-              private router: Router,
-              private cdr: ChangeDetectorRef,
-              private snackBar: SnackBarService) {
-  }
+  private readonly dialog = inject(MatDialog);
+  private readonly api = inject(EspressosApi);
+  private readonly snackBar = inject(SnackBarService);
 
-  goBack(): void {
-    this.router.navigate(['/espressos']);
-  }
+  protected readonly breakdown = scoreBreakdown;
 
-  async ngOnInit() {
-    this.route.queryParams.subscribe(async params => {
-      const espressoId = params['espressoId'];
-      const extractions = await this.espressos.getAllExtractions(espressoId);
-      this.dataSource.data = extractions;
-      this.dataSource.sort = this.sort;
-      this.cdr.detectChanges();
-    });
-  }
+  protected readonly data = resource({
+    params: () => this.espressoId(),
+    loader: async ({params: id}) => {
+      const [espresso, pulls] = await Promise.all([
+        this.api.getById(id),
+        this.api.getAllExtractions(id),
+      ]);
+      return {espresso, pulls};
+    },
+  });
 
-  async publishExtraction(element: EspressoPull): Promise<void> {
-    try {
-      await this.espressos.updateDefaultRecipe(element.espresso_id, {
-        gramms: element.gramms,
-        ratio: element.output / element.gramms,
-        grinder_setting: element.grinder_setting,
-        runtime: element.runtime,
+  protected rate(pull: EspressoPull): void {
+    const data: RatingDialogData<EspressoPull> = {
+      name: this.data.value()!.espresso.name,
+      pull,
+      save: (scores) => this.api.ratePull(pull, scores),
+    };
+    this.dialog
+      .open<RatingDialog, typeof data, EspressoPull>(RatingDialog, {...RATING_DIALOG, data})
+      .afterClosed()
+      .subscribe((rated) => {
+        if (!rated) return;
+        this.data.update(
+          (data) =>
+            data && {...data, pulls: data.pulls.map((p) => (p.id === rated.id ? rated : p))},
+        );
+        this.snackBar.open('Bewertung gespeichert');
       });
-      this.snackBar.open('Espresso erfolgreich aktualisiert!');
-    } catch (err) {
-      this.snackBar.open('Fehler beim Aktualisieren des Espressos!');
+  }
+
+  protected async useAsRecipe(pull: EspressoPull): Promise<void> {
+    const {gramms, ratio, grinder_setting, runtime} = this.data.value()!.espresso;
+    const recipe: EspressoRecipe = {
+      gramms: pull.gramms,
+      ratio: Math.round((pull.output / pull.gramms) * 100) / 100,
+      grinder_setting: pull.grinder_setting,
+      runtime: pull.runtime,
+    };
+    if (await this.setRecipe(recipe)) {
+      this.snackBar.openWithUndo('Rezept übernommen', () =>
+        this.setRecipe({gramms, ratio, grinder_setting, runtime}),
+      );
+    }
+  }
+
+  private async setRecipe(recipe: EspressoRecipe): Promise<boolean> {
+    try {
+      await this.api.updateDefaultRecipe(this.espressoId(), recipe);
+      this.data.update(
+        (data) => data && {...data, espresso: {...data.espresso, ...recipe} as Espresso},
+      );
+      return true;
+    } catch {
+      this.snackBar.open('Hat nicht geklappt. Bitte noch mal versuchen.');
+      return false;
     }
   }
 }

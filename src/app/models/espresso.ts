@@ -1,3 +1,5 @@
+import {Rated} from './rating';
+
 export interface EspressoRecipe {
   gramms: number;
   ratio: number;
@@ -10,10 +12,11 @@ export interface Espresso extends EspressoRecipe {
   name: string;
   vendor: string;
   archived?: boolean;
+  created_at?: string;
   espresso_pulls?: EspressoPull[];
 }
 
-export interface EspressoPull {
+export interface EspressoPull extends Rated {
   id: number;
   espresso_id: number;
   created_at: string;
@@ -23,6 +26,6 @@ export interface EspressoPull {
   gramms: number;
 }
 
-export type NewEspressoInput = Omit<Espresso, 'id' | 'espresso_pulls'>;
+export type NewEspressoInput = Omit<Espresso, 'id' | 'created_at' | 'espresso_pulls'>;
 
 export type NewEspressoPullInput = Omit<EspressoPull, 'id' | 'created_at'>;

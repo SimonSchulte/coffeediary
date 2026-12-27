@@ -27,15 +27,26 @@ Routing is in `src/app/app.routes.ts` and uses lazy `loadComponent` for feature 
 
 ### Layers
 
-- `worker/` — Cloudflare Worker: `/api/*` REST API over D1 (`resources.ts`), Google login + sessions (`auth.ts`), everything else is served from `dist/coffeediary/browser` (SPA fallback). Config in `wrangler.jsonc`, schema in `migrations/`.
+- `worker/` — Cloudflare Worker: `/api/*` REST API over D1 (`resources.ts`), Google login + sessions (`auth.ts`), everything else is served from `dist/coffeediary/browser` (SPA fallback in `serveApp()`; missing files are a 404). Config in `wrangler.jsonc`, schema in `migrations/`.
 - `src/app/backend/` — the only data-access layer in the app: `EspressosApi` / `HandbrewsApi` (HttpClient → `/api`, Promise-based), base URL via the `API_BASE_URL` token in `api.config.ts`. Responses keep the nested shape (`espresso_pulls`, `handbrew_pulls`).
 - `src/app/services/` — cross-cutting Angular services (`snack-bar.service.ts`, `auth.service.ts` – Google Identity Services login against the Worker, `auth.interceptor.ts`).
-- `src/app/espressos/` — feature components (`espressos.component`, `extraction-overview.component`, `new-espresso-dialog.component`, `new-extraction-dialog.component`). Dialogs are Angular Material `MatDialog`-based and pass an `espressoId` for extraction creation.
-- `src/app/ui/` — shared shell components (`app-toolbar`, `app-footer`).
+- `src/app/espressos/`, `src/app/handbrews/` — feature components, built in parallel: list page (also serves the archive via the `archived` route data), card, create/edit dialog, dialog for a new pull, pull history. Lists load through `resource()` and are patched locally after a save.
+- `src/app/ui/` — shell (`app-toolbar`, bottom navigation `app-nav`) and shared building blocks: `cd-glass` (drawn glass whose fill level is the output), `cd-list-state` (loading/error with retry), `FormDialog` (base class: blocks double submits, stays open when saving fails), `RatingDialog` (tasting scores), `cdDecimal` (number input that accepts comma and dot; never use `type="number"`), `icons.ts`.
+
+### Ratings
+
+Any number of people can rate the same pull after tasting (the pull, never the recipe): seven criteria from the SCA cupping forms, 0–5 each. One row per person and pull in `espresso_pull_ratings` / `handbrew_pull_ratings`, saved via `PUT /api/<resource>/<id>/pulls/<pullId>/rating`. Totals (per person, then averaged over people) are computed in the client (`src/app/models/rating.ts`), never stored. Cards show the latest rated pull. A new criterion needs a migration, `CRITERIA` in `worker/ratings.ts` and `RATING_CRITERIA`.
+
+D1 has no row level security. `worker/ratings.ts` stands in for it and must stay the only code that touches the rating tables: every allowed user may read, everyone writes only their own row, and the user always comes from the verified session, never from the request. Responses carry the display name, not the email address.
 
 ### UI
 
 Angular Material (`@angular/material` + `@angular/cdk`) is the component library. Styles use SCSS (`inlineStyleLanguage: scss` in `angular.json`).
+
+- Theme and `--cd-*` tokens (light and dark) live in `src/styles.scss`, shared classes (`.cd-page`, `.cd-card`, `.cd-log`, `.cd-dialog`, …) in `src/styles/_components.scss`. Use tokens instead of hard-coded colors.
+- Fonts are self-hosted via fontsource: Caprasimo for names and key numbers, Figtree for everything else.
+- Icons are inline SVGs: add new ones to `src/app/ui/icons.ts` and use `<mat-icon svgIcon="name" />`. There is no icon font.
+- Touch targets are at least 44 px; check changes at 320 px and 375 px width and in landscape.
 
 ## Code style
 
