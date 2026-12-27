@@ -1,0 +1,68 @@
+name: Deploy to Cloudflare
+
+# Baut die Angular-App und deployt den Worker (inkl. Static Assets) nach
+# https://coffeediary.altrophie-aequitas.workers.dev
+#
+# Benötigt in GitHub → Settings → Secrets and variables → Actions → Secrets:
+#   CLOUDFLARE_API_TOKEN   (Account-Token mit "Workers Scripts: Edit" und "D1: Edit")
+# Account-ID und Google-Client-ID stehen in wrangler.jsonc, SESSION_SECRET ist direkt am Worker
+# hinterlegt und bleibt bei jedem Deploy erhalten.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://coffeediary.altrophie-aequitas.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check configuration
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          failed=0
+          if [[ "$HAS_TOKEN" != "true" ]]; then
+            echo "::error::Secret CLOUDFLARE_API_TOKEN fehlt"
+            failed=1
+          fi
+          if grep -q 'REPLACE_ME' wrangler.jsonc; then
+            echo "::error::GOOGLE_CLIENT_ID in wrangler.jsonc ist noch nicht eingetragen"
+            failed=1
+          fi
+          exit $failed
+
+      - run: npm ci
+
+      - run: npm run typecheck:worker
+
+      - name: Build Angular
+        run: npm run build
+
+      - name: Unit tests
+        run: npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: |
+            d1 migrations apply coffeediary --remote
+            deploy
