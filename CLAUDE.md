@@ -60,7 +60,7 @@ Angular Material (`@angular/material` + `@angular/cdk`) is the component library
 
 - Theme and `--cd-*` tokens (light and dark) live in `src/styles.scss`, shared classes (`.cd-page`, `.cd-card`, `.cd-log`, `.cd-dialog`, …) in `src/styles/_components.scss`. Use tokens instead of hard-coded colors.
 - Fonts are self-hosted via fontsource: Caprasimo for names and key numbers, Figtree for everything else.
-- Icons are inline SVGs: add new ones to `src/app/ui/icons.ts` and use `<mat-icon svgIcon="name" />`. There is no icon font.
+- Icons are inline SVGs: add new ones to `src/app/ui/icons.ts` and use `<mat-icon svgIcon="name" />`. There is no icon font. Exception: `cd-aeropress-icon` is a PNG mask from Icons8; its free license requires the Icons8 link in the user menu, so keep it.
 - Touch targets are at least 44 px; check changes at 320 px and 375 px width and in landscape.
 
 ## Code style

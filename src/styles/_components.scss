@@ -214,7 +214,8 @@ a.mat-mdc-icon-button {
     color: var(--mat-sys-on-surface-variant);
   }
 
-  > mat-icon {
+  > mat-icon,
+  > cd-aeropress-icon {
     width: 48px;
     height: 48px;
     color: var(--cd-accent-text);

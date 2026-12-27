@@ -40,7 +40,7 @@ import {Glass} from './ui/glass.component';
           <div class="gate">
             <cd-glass [amount]="36" />
             <h1>Was war noch mal der Mahlgrad?</h1>
-            <p>Coffee Diary ist ein Tagebuch für Espresso- und Handbrew-Rezepte. Melde dich an, um deine Rezepte und Bezüge zu sehen.</p>
+            <p>Coffee Diary ist ein Tagebuch für Espresso-, Handbrew- und AeroPress-Rezepte. Melde dich an, um deine Rezepte und Bezüge zu sehen.</p>
             <div #googleButton class="google"></div>
             @if (auth.error() ?? buttonError(); as error) {
               <p class="error" role="alert">{{ error }}</p>

@@ -1,12 +1,13 @@
 import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
 import {RouterLink, RouterLinkActive} from '@angular/router';
+import {AeropressIcon} from './aeropress-icon.component';
 
 /** Hauptnavigation in Daumenreichweite. */
 @Component({
   selector: 'app-nav',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, RouterLink, RouterLinkActive],
+  imports: [AeropressIcon, MatIconModule, RouterLink, RouterLinkActive],
   template: `
     <nav aria-label="Hauptnavigation">
       <a routerLink="/espressos" routerLinkActive="active" ariaCurrentWhenActive="page"
@@ -19,7 +20,7 @@ import {RouterLink, RouterLinkActive} from '@angular/router';
         Handbrew
       </a>
       <a routerLink="/aeropress" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <mat-icon svgIcon="coffee_maker" />
+        <cd-aeropress-icon />
         AeroPress
       </a>
       <span hidden routerLink="/extractions" routerLinkActive #extractions="routerLinkActive"></span>
