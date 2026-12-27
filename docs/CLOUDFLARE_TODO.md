@@ -51,13 +51,22 @@ Erstimport der Daten sind fertig. Hintergrund: [`MIGRATION_CLOUDFLARE.md`](MIGRA
 - [ ] Homescreen-Lesezeichen auf die neue URL umstellen.
 - Ab jetzt deployt jeder Push auf `main` automatisch.
 
-## 5. Rückbau (nach 2–4 Wochen stabilem Betrieb)
+## 5. Rückbau (vorgezogen, 27.12.2026)
 
-- [ ] GitHub Pages deaktivieren (*Repo → Settings → Pages*), Branch `gh-pages` löschen.
-- [ ] Supabase: letzten Export archivieren, Projekt `coffeediary` löschen (damit ist auch der alte anon key in
-      der Git-Historie wertlos).
-- [ ] Google-OAuth-Client: Supabase-Redirect-URI und GitHub-Pages-Origin entfernen.
-- [ ] `.mcp.json` (Supabase-MCP) und Supabase-Hinweise im `README.md` entfernen.
+- [x] `.mcp.json` (Supabase-MCP), Supabase-Plugin in `.claude/settings.json` und Supabase-Hinweis im `README.md`
+      entfernt.
+- [ ] GitHub Pages abschalten: <https://github.com/SimonSchulte/coffeediary/settings/pages> → *Source* auf
+      **None** bzw. Seite deaktivieren.
+- [ ] Branch `gh-pages` löschen: <https://github.com/SimonSchulte/coffeediary/branches> → Mülleimer-Symbol
+      bei `gh-pages` (letzter Stand `aa8b72b`).
+- [ ] Supabase-Projekt `coffeediary` löschen:
+      <https://supabase.com/dashboard/project/ntcysllbkxfigcceaacy/settings/general> → *Delete project*.
+      Ein Export ist nicht nötig: D1 enthält denselben Datenstand (abgeglichen, seit dem Import keine neuen
+      Daten), und D1 Time Travel erlaubt 30 Tage lang Wiederherstellung auf jeden Zeitpunkt. Mit dem Löschen
+      ist auch der alte anon key in der Git-Historie wertlos.
+- [ ] Google-OAuth-Client <https://console.cloud.google.com/apis/credentials>: Redirect-URI
+      `https://ntcysllbkxfigcceaacy.supabase.co/auth/v1/callback` und GitHub-Pages-Origin
+      (`https://simonschulte.github.io`) entfernen.
 
 ## Neue Nutzer freischalten
 

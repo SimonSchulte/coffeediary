@@ -17,7 +17,7 @@ With so many amazing coffees out there, it’s easy to forget the perfect recipe
 If you’re a coffee lover and a bit of a nerd like me, I hope Coffeediary helps you enjoy your brews and experiments just as much as I do!
 
 If you want to try it out, shoot me an email, I might add you to the users. 
-Currently this app is quite heavily bound to supabase and its api, as I put focus on functionality and to have the app up for the next coffee!
+It runs at https://coffeediary.altrophie-aequitas.workers.dev, served by a Cloudflare Worker with the data in Cloudflare D1.
 
 
 
