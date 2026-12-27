@@ -62,7 +62,7 @@ Erstimport der Daten sind fertig. Hintergrund: [`MIGRATION_CLOUDFLARE.md`](MIGRA
 - [ ] Supabase-Projekt `coffeediary` löschen:
       <https://supabase.com/dashboard/project/ntcysllbkxfigcceaacy/settings/general> → *Delete project*.
       Ein Export ist nicht nötig: D1 enthält denselben Datenstand (abgeglichen, seit dem Import keine neuen
-      Daten), und D1 Time Travel erlaubt 30 Tage lang Wiederherstellung auf jeden Zeitpunkt. Mit dem Löschen
+      Daten); D1 selbst lässt sich per Time Travel auf frühere Zeitpunkte zurücksetzen (Free-Plan 7 Tage). Mit dem Löschen
       ist auch der alte anon key in der Git-Historie wertlos.
 - [ ] Google-OAuth-Client <https://console.cloud.google.com/apis/credentials>: Redirect-URI
       `https://ntcysllbkxfigcceaacy.supabase.co/auth/v1/callback` und GitHub-Pages-Origin
