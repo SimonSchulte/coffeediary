@@ -2,6 +2,8 @@ import {Routes} from '@angular/router';
 
 const espressos = () => import('./espressos/espressos.component').then((m) => m.EspressosComponent);
 const handbrews = () => import('./handbrews/handbrews.component').then((m) => m.HandbrewsComponent);
+const aeropresses = () =>
+  import('./aeropress/aeropresses.component').then((m) => m.AeropressesComponent);
 
 export const routes: Routes = [
   {path: '', pathMatch: 'full', redirectTo: 'espressos'},
@@ -31,6 +33,21 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./handbrews/handbrew-pulls-overview.component').then(
         (m) => m.HandbrewPullsOverviewComponent,
+      ),
+  },
+  {path: 'aeropress', title: 'AeroPress', loadComponent: aeropresses},
+  {
+    path: 'aeropress/archiv',
+    title: 'AeroPress-Archiv',
+    data: {archived: true},
+    loadComponent: aeropresses,
+  },
+  {
+    path: 'aeropress/pulls',
+    title: 'AeroPress-Bezüge',
+    loadComponent: () =>
+      import('./aeropress/aeropress-pulls-overview.component').then(
+        (m) => m.AeropressPullsOverviewComponent,
       ),
   },
   {

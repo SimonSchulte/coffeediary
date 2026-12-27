@@ -4,14 +4,15 @@ import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {RouterLink} from '@angular/router';
 import {EspressosApi} from '../backend/espressos.api';
+import {CoffeeEntries} from '../models/coffee';
 import {Espresso, EspressoPull} from '../models/espresso';
 import {byLastUse} from '../models/pulls';
+import CoffeeDialog, {CoffeeDialogData} from '../coffees/coffee-dialog.component';
 import {SnackBarService} from '../services/snack-bar.service';
 import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {ListState} from '../ui/list-state.component';
 import {EspressoCardComponent} from './espresso-card.component';
-import EspressoDialog from './espresso-dialog.component';
 import NewExtractionDialog from './new-extraction-dialog.component';
 
 /** Aktive Espressi bzw. – mit `archived` aus den Routendaten – das Archiv. */
@@ -34,7 +35,7 @@ import NewExtractionDialog from './new-extraction-dialog.component';
           <a matIconButton routerLink="/espressos/archiv" aria-label="Archiv">
             <mat-icon svgIcon="inventory_2" />
           </a>
-          <button matIconButton aria-label="Neuer Espresso" (click)="create()">
+          <button matIconButton aria-label="Neuer Kaffee" (click)="create()">
             <mat-icon svgIcon="add" />
           </button>
         </header>
@@ -88,24 +89,33 @@ export class EspressosComponent {
 
   protected create(): void {
     this.dialog
-      .open<EspressoDialog, null, Espresso>(EspressoDialog, FORM_DIALOG)
+      .open<CoffeeDialog, CoffeeDialogData, CoffeeEntries>(CoffeeDialog, {
+        ...FORM_DIALOG,
+        data: {method: 'espresso'},
+      })
       .afterClosed()
-      .subscribe((created) => {
-        if (!created) return;
-        if (this.list.hasValue()) this.list.update((rows) => [created, ...(rows ?? [])]);
-        else this.list.reload();
-        this.snackBar.open('Espresso angelegt');
+      .subscribe((saved) => {
+        if (!saved) return;
+        const created = saved.espresso;
+        if (created) {
+          if (this.list.hasValue()) this.list.update((rows) => [created, ...(rows ?? [])]);
+          else this.list.reload();
+        }
+        this.snackBar.open('Kaffee angelegt');
       });
   }
 
   protected edit(espresso: Espresso): void {
     this.dialog
-      .open<EspressoDialog, Espresso, Espresso>(EspressoDialog, {...FORM_DIALOG, data: espresso})
+      .open<CoffeeDialog, CoffeeDialogData, CoffeeEntries>(CoffeeDialog, {
+        ...FORM_DIALOG,
+        data: {method: 'espresso', coffee: espresso},
+      })
       .afterClosed()
       .subscribe((saved) => {
         if (!saved) return;
-        this.patch(espresso.id, (e) => ({...e, ...saved}));
-        this.snackBar.open('Espresso gespeichert');
+        this.patch(espresso.id, (e) => ({...e, ...saved.espresso}));
+        this.snackBar.open('Kaffee gespeichert');
       });
   }
 

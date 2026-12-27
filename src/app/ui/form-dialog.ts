@@ -46,7 +46,7 @@ export abstract class FormDialog<Result> {
 
   /** „Weiter“ auf der Handytastatur springt ins nächste Feld, erst im letzten wird gespeichert. */
   protected next(event: Event): void {
-    const inputs = [...this.host.querySelectorAll<HTMLInputElement>('input:not([type=radio])')];
+    const inputs = [...this.host.querySelectorAll<HTMLInputElement>('input:not([type=radio], [type=checkbox])')];
     const following = inputs[inputs.indexOf(event.target as HTMLInputElement) + 1];
     if (following) {
       event.preventDefault();

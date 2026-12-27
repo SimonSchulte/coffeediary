@@ -5,7 +5,6 @@ import {
   Espresso,
   EspressoPull,
   EspressoRecipe,
-  NewEspressoInput,
   NewEspressoPullInput,
 } from '../models/espresso';
 import {PullRating, Scores} from '../models/rating';
@@ -33,17 +32,16 @@ export class EspressosApi {
     return firstValueFrom(this.http.get<Espresso>(`${this.url}/${id}`));
   }
 
-  create(espresso: NewEspressoInput): Promise<Espresso[]> {
-    return firstValueFrom(this.http.post<Espresso[]>(this.url, espresso));
-  }
-
   createEspressoPull(espressoPull: NewEspressoPullInput): Promise<EspressoPull[]> {
     return firstValueFrom(
       this.http.post<EspressoPull[]>(`${this.url}/${espressoPull.espresso_id}/pulls`, espressoPull),
     );
   }
 
-  update(id: number, espresso: Partial<NewEspressoInput>): Promise<Espresso[]> {
+  private update(
+    id: number,
+    espresso: Partial<EspressoRecipe & {archived: boolean}>,
+  ): Promise<Espresso[]> {
     return firstValueFrom(this.http.patch<Espresso[]>(`${this.url}/${id}`, espresso));
   }
 

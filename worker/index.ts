@@ -1,4 +1,5 @@
 import {authenticate, loginWithGoogle, logout} from './auth';
+import {handleCoffees} from './coffees';
 import {Env} from './env';
 import {HttpError, json} from './http';
 import {handleResource, RESOURCES} from './resources';
@@ -73,6 +74,10 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
   }
   if (segments[0] === 'users' && segments.length === 1) {
     return handleUsers(request, env, user);
+  }
+
+  if (segments[0] === 'coffees' && segments.length <= 2) {
+    return handleCoffees(request, env, parseId(segments[1]));
   }
 
   const [resource, rawId, sub, rawPullId, pullSub, ...rest] = segments;
