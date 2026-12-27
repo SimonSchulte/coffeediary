@@ -7,6 +7,7 @@ export interface User {
   email: string;
   name: string | null;
   picture: string | null;
+  role: 'admin' | 'member';
 }
 
 /** Minimaler Ausschnitt der Google-Identity-Services-API (Script lädt erst der Login-Screen). */
@@ -41,6 +42,8 @@ export class AuthService {
 
   readonly user = signal<User | null>(null);
   readonly loggedIn = computed(() => this.user() !== null);
+  /** Blendet nur die Oberfläche ein; durchgesetzt wird die Rolle im Worker. */
+  readonly isAdmin = computed(() => this.user()?.role === 'admin');
   readonly error = signal<string | null>(null);
 
   private readonly session = signal<'checking' | 'offline' | 'checked'>('checking');

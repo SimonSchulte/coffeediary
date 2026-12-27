@@ -33,5 +33,10 @@ export const routes: Routes = [
         (m) => m.HandbrewPullsOverviewComponent,
       ),
   },
+  {
+    path: 'personen',
+    title: 'Personen',
+    loadComponent: () => import('./people/people.component').then((m) => m.PeopleComponent),
+  },
   {path: '**', redirectTo: 'espressos'},
 ];

@@ -39,6 +39,10 @@ Any number of people can rate the same pull after tasting (the pull, never the r
 
 D1 has no row level security. `worker/ratings.ts` stands in for it and must stay the only code that touches the rating tables: every allowed user may read, everyone writes only their own row, and the user always comes from the verified session, never from the request. Responses carry the display name, not the email address.
 
+### Access
+
+`users` holds everyone who may sign in, with `role` (`admin` / `member`) and `active`. Admins manage it at `/personen` (`src/app/people/`) via `/api/users` (`worker/users.ts`). The role is read from the database on every request and enforced in the Worker; `AuthService.isAdmin` only hides UI. Revoke access with `active = 0` instead of deleting the row, which would delete the person's ratings. Admins cannot change their own role or access.
+
 ### UI
 
 Angular Material (`@angular/material` + `@angular/cdk`) is the component library. Styles use SCSS (`inlineStyleLanguage: scss` in `angular.json`).

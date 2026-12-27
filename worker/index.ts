@@ -2,6 +2,7 @@ import {authenticate, loginWithGoogle, logout} from './auth';
 import {Env} from './env';
 import {HttpError, json} from './http';
 import {handleResource, RESOURCES} from './resources';
+import {handleUsers} from './users';
 
 export default {
   async fetch(request, env): Promise<Response> {
@@ -67,6 +68,9 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
 
   if (segments[0] === 'me' && segments.length === 1) {
     return json(user);
+  }
+  if (segments[0] === 'users' && segments.length === 1) {
+    return handleUsers(request, env, user);
   }
 
   const [resource, rawId, sub, rawPullId, pullSub, ...rest] = segments;

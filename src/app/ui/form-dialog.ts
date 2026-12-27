@@ -8,6 +8,7 @@ export function saveErrorMessage(error: unknown): string {
   const status = error instanceof HttpErrorResponse ? error.status : undefined;
   if (status === 0) return 'Keine Verbindung. Deine Eingaben sind noch da, versuch es gleich noch mal.';
   if (status === 401) return 'Deine Sitzung ist abgelaufen. Bitte neu anmelden.';
+  if (status === 409) return 'Diese Adresse ist schon eingetragen.';
   return 'Speichern fehlgeschlagen. Bitte noch mal versuchen.';
 }
 
@@ -57,6 +58,7 @@ export abstract class FormDialog<Result> {
     const errors = this.form.get(name)?.errors;
     if (errors?.['decimal']) return 'Bitte eine Zahl eingeben';
     if (errors?.['min']) return 'Muss größer als 0 sein';
+    if (errors?.['email']) return 'Bitte eine gültige E-Mail-Adresse eingeben';
     return 'Bitte ausfüllen';
   }
 }

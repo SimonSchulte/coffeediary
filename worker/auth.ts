@@ -12,6 +12,7 @@ export interface SessionUser {
   email: string;
   name: string | null;
   picture: string | null;
+  role: 'admin' | 'member';
 }
 
 /** Ermittelt den angemeldeten Nutzer aus Bearer-Token (App) oder Session-Cookie (Web). */
@@ -96,11 +97,13 @@ async function requireAllowedUser(
   email: string,
   picture: string | null,
 ): Promise<SessionUser> {
-  const row = await env.DB.prepare('SELECT email, name FROM users WHERE email = ?')
+  const row = await env.DB.prepare(
+    'SELECT email, name, role FROM users WHERE email = ? AND active = 1',
+  )
     .bind(email.toLowerCase())
-    .first<{email: string; name: string | null}>();
+    .first<Omit<SessionUser, 'picture'>>();
   if (!row) throw new HttpError(403, 'Kein Zugriff für diese E-Mail-Adresse');
-  return {email: row.email, name: row.name, picture};
+  return {...row, picture};
 }
 
 function sessionKey(env: Env): Uint8Array {
