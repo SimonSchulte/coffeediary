@@ -199,7 +199,7 @@ export default class CoffeeDialog extends FormDialog<CoffeeEntries> {
   private readonly recipe =
     this.data.method === 'espresso' ? (this.data.coffee as Espresso | undefined) : undefined;
 
-  /** Beim Anlegen stehen alle Kaffees zur Wahl, die es für diese Zubereitung noch nicht gibt. */
+  /** Beim Anlegen stehen alle nicht archivierten Kaffees zur Wahl, die es für diese Zubereitung noch nicht gibt. */
   protected readonly list = resource({
     loader: async () => (this.data.coffee ? [] : this.api.getAll()),
   });

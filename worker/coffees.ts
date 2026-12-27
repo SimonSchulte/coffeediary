@@ -8,7 +8,7 @@ const RECIPE = ['gramms', 'ratio', 'grinder_setting', 'runtime'] as const;
 type Row = Record<string, unknown>;
 
 /**
- * `GET /api/coffees`: alle Kaffees mit ihren Zubereitungen, auch archivierte.
+ * `GET /api/coffees`: alle Kaffees, die bei mindestens einer Zubereitung nicht archiviert sind.
  * `POST /api/coffees` und `PATCH /api/coffees/<id>`: ein Kaffee mit seinen Zubereitungen.
  * Body: `{name, vendor, methods: ['espresso', …], espresso?: Rezept}`. `methods` ergänzt nur, entfernt wird über das
  * Archiv der Zubereitung. Antwort: der Eintrag je Zubereitung oder `null`.
@@ -76,13 +76,17 @@ export async function handleCoffees(
 }
 
 async function listCoffees(env: Env): Promise<Row[]> {
+  const active = Object.values(RESOURCES).map(
+    ({table}) => `EXISTS (SELECT 1 FROM ${table} t WHERE t.coffee_id = c.id AND t.archived = 0)`,
+  );
   const {results} = await env.DB.prepare(
     `SELECT c.id AS coffee_id, c.name, c.vendor, ${METHODS_COLUMN} FROM coffees c
+     WHERE ${active.join(' OR ')}
      ORDER BY c.name COLLATE NOCASE, c.id`,
   ).all<Row>();
   return results.map((row) => ({
     ...row,
-    methods: String(row['methods']).split(',').filter(Boolean),
+    methods: String(row['methods']).split(','),
   }));
 }
 
