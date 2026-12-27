@@ -43,12 +43,7 @@ export class HandbrewsApi {
     );
   }
 
-  async getAllPulls(handbrew_id: number): Promise<HandbrewPull[]> {
-    try {
-      return await firstValueFrom(this.http.get<HandbrewPull[]>(`${this.url}/${handbrew_id}/pulls`));
-    } catch (error) {
-      console.error('Fehler beim Laden der Aufgüsse:', error);
-      return [];
-    }
+  getAllPulls(handbrew_id: number): Promise<HandbrewPull[]> {
+    return firstValueFrom(this.http.get<HandbrewPull[]>(`${this.url}/${handbrew_id}/pulls`));
   }
 }

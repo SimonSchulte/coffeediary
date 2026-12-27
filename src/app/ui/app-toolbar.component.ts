@@ -1,137 +1,101 @@
-import {Component, inject} from '@angular/core';
-import {MatToolbarModule} from '@angular/material/toolbar';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {MatSnackBarModule} from '@angular/material/snack-bar';
-import {RouterLink} from '@angular/router';
-
 import {MatMenuModule} from '@angular/material/menu';
+import {RouterLink} from '@angular/router';
 import {AuthService} from '../services/auth.service';
 
+/** Espresso-Kopf mit Crema-Kante; scrollt mit, navigiert wird unten. */
 @Component({
   selector: 'app-toolbar',
-  standalone: true,
-  imports: [
-    MatToolbarModule,
-    MatButtonModule,
-    MatIconModule,
-    MatSnackBarModule,
-    RouterLink,
-    MatMenuModule,
-  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatButtonModule, MatIconModule, MatMenuModule, RouterLink],
   template: `
-    <mat-toolbar class="toolbar">
-      <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Menü">
-        <mat-icon>menu</mat-icon>
-      </button>
-      <span class="toolbar-title">
-        <mat-icon class="toolbar-brand-icon">local_cafe</mat-icon>
-        Coffee Diary
-      </span>
-      <span class="toolbar-spacer"></span>
-      <span class="user-info">
-        @if (auth.user(); as user) {
-          <span class="user-name">{{ user.name || user.email }}</span>
-          <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Benutzermenü">
-            @if (user.picture) {
-              <img class="user-avatar" [src]="user.picture" alt="Avatar" referrerpolicy="no-referrer" />
-            } @else {
-              <mat-icon class="user-avatar">account_circle</mat-icon>
-            }
-          </button>
-        } @else {
-          <mat-icon class="user-avatar">account_circle</mat-icon>
-        }
-      </span>
-    </mat-toolbar>
-    <mat-menu #menu="matMenu">
-      @for (link of links; track link.path) {
-        <button mat-menu-item [routerLink]="link.path">{{ link.label }}</button>
+    <header>
+      <a class="brand" routerLink="/espressos">Coffee Diary</a>
+      @if (auth.user(); as user) {
+        <span class="user-name">{{ user.name || user.email }}</span>
+        <button matIconButton [matMenuTriggerFor]="userMenu" aria-label="Benutzermenü">
+          @if (user.picture) {
+            <img [src]="user.picture" alt="" width="32" height="32" referrerpolicy="no-referrer" />
+          } @else {
+            <mat-icon svgIcon="account_circle" />
+          }
+        </button>
       }
-    </mat-menu>
+    </header>
+    <svg class="crema" viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true">
+      <path class="coffee" d="M0 0H400V6C350 10 310 3 250 6S140 11 90 6 30 4 0 7Z" />
+      <path
+        class="foam"
+        d="M0 7C30 4 40 1 90 6S190 9 250 6 350 10 400 6V11C360 16 300 9 240 12S130 17 80 12 25 10 0 13Z" />
+    </svg>
     <mat-menu #userMenu="matMenu">
-      <button mat-menu-item (click)="logout()">
-        <mat-icon>logout</mat-icon>
+      <button mat-menu-item (click)="auth.signOut()">
+        <mat-icon svgIcon="logout" />
         Abmelden
       </button>
     </mat-menu>
-    `,
-  styles: [
-    `
-      .toolbar {
-        padding: 0 8px;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-      }
+  `,
+  styles: `
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: calc(56px + env(safe-area-inset-top));
+      padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0
+        max(16px, env(safe-area-inset-left));
+      background: var(--cd-espresso);
+      color: var(--cd-on-espresso);
+    }
 
-      .toolbar-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-family: 'Fraunces', Georgia, serif;
-        font-weight: 600;
-        font-size: 1.25rem;
-        letter-spacing: -0.01em;
-        color: var(--mat-sys-primary);
-      }
+    .brand {
+      margin-right: auto;
+      padding: 10px 0;
+      font: 400 1.375rem/1.2 var(--cd-display);
+      color: var(--cd-crema-light);
+      text-decoration: none;
+    }
 
-      .toolbar-brand-icon {
-        color: var(--mat-sys-tertiary);
-      }
+    .user-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
-      .toolbar-spacer {
-        flex: 1 1 auto;
-      }
+    button {
+      --mat-icon-button-icon-color: var(--cd-on-espresso);
+    }
 
-      .user-info {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
+    img {
+      width: 32px;
+      height: 32px;
+      margin: -4px;
+      border-radius: 50%;
+    }
 
+    .crema {
+      display: block;
+      width: 100%;
+      height: 14px;
+      margin-top: -1px;
+    }
+
+    .coffee {
+      fill: var(--cd-espresso);
+    }
+
+    .foam {
+      fill: var(--cd-crema);
+    }
+
+    @media (max-width: 600px) {
       .user-name {
-        font-size: 0.95rem;
-        font-weight: 500;
-        color: var(--mat-sys-on-surface-variant);
-        max-width: 120px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        display: none;
       }
-
-      @media (max-width: 600px) {
-        .user-name { display: none; }
-        .toolbar-title { font-size: 1.1rem; }
-      }
-
-      .user-avatar {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        object-fit: cover;
-      }
-
-      mat-icon.user-avatar {
-        font-size: 32px;
-        width: 32px;
-        height: 32px;
-      }
-    `
-  ]
+    }
+  `,
 })
 export class AppToolbar {
-  links = [
-    {path: '/', label: 'Home'},
-    {path: '/espressos', label: 'Espresso'},
-    {path: '/espressos/archiv', label: 'Espresso · Archiv'},
-    {path: '/handbrews', label: 'Handbrews'},
-    {path: '/handbrews/archiv', label: 'Handbrews · Archiv'},
-  ];
-
   protected readonly auth = inject(AuthService);
-
-  logout() {
-    this.auth.signOut();
-  }
 }
-
-export default AppToolbar

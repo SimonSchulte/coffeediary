@@ -4,6 +4,10 @@ Stand: 2026-12-27 · Commit `0dd3514` · Getestet lokal (`wrangler dev` + lokale
 
 Screenshots und Skripte liegen in `/tmp/claude-0/s/243969478762/scratchpad/frontend-review/` (im Folgenden `SHOTS/` = `.../frontend-review/shots/`). Das Verzeichnis ist temporär: wer die Belege behalten will, muss sie vorher kopieren.
 
+> **Umgesetzt (27.12.2026):** K1–K3, H1–H6, M1, M2, M4–M8 und N1–N7 sind mit der Überarbeitung „Flat White“ behoben. Die Befunde unten beschreiben den Stand *davor*, Datei- und Zeilenangaben passen deshalb nicht mehr zum aktuellen Code.
+>
+> Offen: **M3** nur teilweise (Manifest und Icons vorhanden, kein Offline-Betrieb/Service Worker) und **N8** (Eingaben gehen verloren, wenn die Session bei offenem Dialog abläuft).
+
 ## Zusammenfassung
 
 Die Optik ist stimmig (warme Espresso-Palette, Fraunces + Manrope, Dark Mode funktioniert, Kontraste bestehen WCAG AA, kein horizontales Scrollen der Seite). Beim eigentlichen Job am Smartphone (schnell einen Bezug erfassen, einhändig, an der Maschine) gibt es aber echte Fehler:

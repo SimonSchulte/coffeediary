@@ -1,0 +1,7 @@
+# Dateinamen mit Hash ändern sich bei jedem Build – der Browser darf sie dauerhaft behalten.
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/*.css
+  Cache-Control: public, max-age=31536000, immutable
+/media/*
+  Cache-Control: public, max-age=31536000, immutable

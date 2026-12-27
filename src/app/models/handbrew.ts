@@ -15,6 +15,7 @@ export interface Handbrew {
   name: string;
   vendor: string;
   archived?: boolean;
+  created_at?: string;
   handbrew_pulls?: HandbrewPull[];
 }
 
@@ -30,5 +31,5 @@ export interface HandbrewPull {
   output_ml: number;
 }
 
-export type NewHandbrewInput = Omit<Handbrew, 'id' | 'handbrew_pulls'>;
+export type NewHandbrewInput = Omit<Handbrew, 'id' | 'created_at' | 'handbrew_pulls'>;
 export type NewHandbrewPullInput = Omit<HandbrewPull, 'id' | 'created_at'>;

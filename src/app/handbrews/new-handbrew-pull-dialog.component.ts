@@ -1,183 +1,169 @@
-import {Component, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {MAT_DIALOG_DATA, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle} from '@angular/material/dialog';
+import {DecimalPipe} from '@angular/common';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
+import {MAT_DIALOG_DATA, MatDialogModule} from '@angular/material/dialog';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatInputModule} from '@angular/material/input';
-import {MatSelectModule} from '@angular/material/select';
-import {MatIconModule} from '@angular/material/icon';
 import {HandbrewsApi} from '../backend/handbrews.api';
-import {SnackBarService} from '../services/snack-bar.service';
-import {HANDBREW_RECIPES, HandbrewRecipeDefinition} from '../models/handbrew';
-
-export interface NewHandbrewPullDialogData {
-  handbrewId: number;
-}
+import {Handbrew, HANDBREW_RECIPES, HandbrewPull} from '../models/handbrew';
+import {latestPull} from '../models/pulls';
+import {DecimalInput} from '../ui/decimal-input.directive';
+import {FormDialog} from '../ui/form-dialog';
+import {Glass} from '../ui/glass.component';
 
 @Component({
   selector: 'app-new-handbrew-pull-dialog',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule,
+    DecimalPipe,
+    ReactiveFormsModule,
     MatButtonModule,
+    MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
-    MatIconModule,
-    MatDialogTitle,
-    MatDialogContent,
-    MatDialogActions,
+    DecimalInput,
+    Glass,
   ],
   template: `
-    <h2 mat-dialog-title>Aufguss erfassen</h2>
-    <mat-dialog-content class="cd-dialog-content">
-      <form #pullForm="ngForm" (ngSubmit)="onSubmit()">
-        <mat-form-field class="handbrew-formfield" appearance="outline">
-          <mat-label>Rezept</mat-label>
-          <mat-select name="recipe" [(ngModel)]="selectedRecipe" required (ngModelChange)="onRecipeChange($event)">
-            @for (r of recipes; track r.key) {
-              <mat-option [value]="r">{{ r.label }}</mat-option>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <h2 mat-dialog-title>{{ handbrew.name }}</h2>
+      <mat-dialog-content>
+        <div class="cd-preview">
+          <cd-glass filter [amount]="poured()" />
+          <div aria-live="polite">
+            @if (poured(); as ml) {
+              <strong>{{ ml | number }} ml</strong>
+              <span>von {{ recipe().output_ml }} ml aufgegossen</span>
+            } @else {
+              <span>Trag die Aufgüsse ein, dann siehst du hier die Wassermenge.</span>
             }
-          </mat-select>
-          <mat-icon matSuffix>menu_book</mat-icon>
-        </mat-form-field>
-
-        @if (selectedRecipe) {
-          <div class="recipe-preview">
-            <mat-icon>water_drop</mat-icon>
-            <span>{{ selectedRecipe.beans_g }} g Bohnen → {{ selectedRecipe.output_ml }} ml Output</span>
           </div>
-        }
-
-        <div class="field-row">
-          <mat-form-field class="handbrew-formfield" appearance="outline">
-            <mat-label>Mahlgrad</mat-label>
-            <input matInput type="number" inputmode="decimal" name="grinder_setting" [(ngModel)]="grinder_setting" required>
-            <mat-icon matSuffix>settings</mat-icon>
-          </mat-form-field>
-          <mat-form-field class="handbrew-formfield" appearance="outline">
+        </div>
+        <fieldset>
+          <legend>Rezept</legend>
+          @for (r of recipes; track r.key) {
+            <label>
+              <input type="radio" formControlName="recipe_key" [value]="r.key">
+              {{ r.beans_g }} g auf {{ r.output_ml }} ml
+            </label>
+          }
+        </fieldset>
+        <mat-form-field appearance="outline">
+          <mat-label>Mahlgrad</mat-label>
+          <input matInput cdDecimal formControlName="grinder_setting" enterkeyhint="next" (keydown.enter)="next($event)">
+          <mat-error>{{ errorText('grinder_setting') }}</mat-error>
+        </mat-form-field>
+        <div class="cd-field-row">
+          <mat-form-field appearance="outline">
             <mat-label>Aufgüsse</mat-label>
-            <input matInput type="number" inputmode="numeric" name="infusions" [(ngModel)]="infusions" required placeholder="3">
-            <mat-icon matSuffix>format_list_numbered</mat-icon>
+            <input matInput cdDecimal="integer" formControlName="infusions" enterkeyhint="next" (keydown.enter)="next($event)">
+            <mat-error>{{ errorText('infusions') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Je Aufguss</mat-label>
+            <input matInput cdDecimal formControlName="infusion_ml" enterkeyhint="done">
+            <span matTextSuffix>ml</span>
+            <mat-error>{{ errorText('infusion_ml') }}</mat-error>
           </mat-form-field>
         </div>
-
-        <mat-form-field class="handbrew-formfield" appearance="outline">
-          <mat-label>Aufgussmenge (ml)</mat-label>
-          <input matInput type="number" inputmode="decimal" name="infusion_ml" [(ngModel)]="infusion_ml" required placeholder="100">
-          <mat-icon matSuffix>water_drop</mat-icon>
-        </mat-form-field>
-      </form>
-    </mat-dialog-content>
-
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" (click)="onCancel()">Abbrechen</button>
-      <button
-        mat-flat-button
-        color="primary"
-        type="submit"
-        [disabled]="!pullForm.form.valid"
-        (click)="onSubmit()">
-        <mat-icon>check</mat-icon>
-        Speichern
-      </button>
-    </mat-dialog-actions>
+      </mat-dialog-content>
+      <mat-dialog-actions>
+        <button matButton type="button" mat-dialog-close [disabled]="saving()">Abbrechen</button>
+        <button matButton="filled" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Speichert…' : 'Aufguss speichern' }}
+        </button>
+      </mat-dialog-actions>
+    </form>
   `,
-  styles: [
-    `
-      .cd-dialog-content {
-        display: flex;
-        flex-direction: column;
-        padding-top: 8px;
+  styles: `
+    fieldset {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 0 0 18px;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      padding: 0 0 6px;
+      font-size: 0.875rem;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      padding: 6px 8px;
+      border: 1px solid var(--mat-sys-outline);
+      border-radius: 14px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+
+      &:has(:checked) {
+        border-color: var(--cd-crema);
+        background: var(--cd-crema);
+        color: var(--cd-on-crema);
       }
 
-      form {
-        display: flex;
-        flex-direction: column;
-        gap: 0;
+      &:has(:focus-visible) {
+        outline: 3px solid var(--cd-accent-text);
+        outline-offset: 2px;
       }
+    }
 
-      .handbrew-formfield {
-        width: 100%;
-      }
-
-      .field-row {
-        display: flex;
-        gap: 12px;
-      }
-
-      .field-row .handbrew-formfield {
-        flex: 1;
-        min-width: 0;
-      }
-
-      .recipe-preview {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 14px;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 0.95rem;
-        font-variant-numeric: tabular-nums;
-        margin-bottom: 4px;
-        background: color-mix(in srgb, var(--mat-sys-tertiary) 12%, transparent);
-        color: var(--mat-sys-tertiary);
-      }
-
-      .recipe-preview mat-icon {
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
-      }
-    `,
-  ],
+    input[type='radio'] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+  `,
 })
-export default class NewHandbrewPullDialogComponent {
-  readonly recipes = HANDBREW_RECIPES;
+export default class NewHandbrewPullDialog extends FormDialog<HandbrewPull> {
+  private readonly api = inject(HandbrewsApi);
+  protected readonly handbrew = inject<Handbrew>(MAT_DIALOG_DATA);
+  protected readonly recipes = HANDBREW_RECIPES;
+  private readonly last = latestPull(this.handbrew.handbrew_pulls);
 
-  selectedRecipe: HandbrewRecipeDefinition | null = null;
-  grinder_setting: number | null = null;
-  infusions: number | null = null;
-  infusion_ml: number | null = null;
+  // Alles Vorgaben, keine Messwerte: Der letzte Aufguss ist der beste Startwert.
+  protected readonly form = new FormGroup({
+    recipe_key: new FormControl(this.last?.recipe_key ?? HANDBREW_RECIPES[0].key, {
+      nonNullable: true,
+    }),
+    grinder_setting: new FormControl(this.last?.grinder_setting ?? null, Validators.required),
+    infusions: new FormControl(this.last?.infusions ?? null, [
+      Validators.required,
+      Validators.min(1),
+    ]),
+    infusion_ml: new FormControl(this.last?.infusion_ml ?? null, [
+      Validators.required,
+      Validators.min(0.1),
+    ]),
+  });
 
-  private readonly dialogRef = inject(MatDialogRef<NewHandbrewPullDialogComponent>);
-  private readonly data = inject<NewHandbrewPullDialogData>(MAT_DIALOG_DATA);
-  private readonly handbrews = inject(HandbrewsApi);
-  private readonly snackBar = inject(SnackBarService);
+  private readonly values = toSignal(this.form.valueChanges, {initialValue: this.form.value});
+  protected readonly recipe = computed(
+    () => HANDBREW_RECIPES.find((r) => r.key === this.values().recipe_key)!,
+  );
+  protected readonly poured = computed(
+    () => (this.values().infusions ?? 0) * (this.values().infusion_ml ?? 0) || null,
+  );
 
-  onRecipeChange(recipe: HandbrewRecipeDefinition): void {
-    this.selectedRecipe = recipe;
-  }
-
-  onCancel(): void {
-    this.dialogRef.close();
-  }
-
-  async onSubmit(): Promise<void> {
-    if (
-      this.selectedRecipe == null ||
-      this.grinder_setting == null ||
-      this.infusions == null ||
-      this.infusion_ml == null
-    ) {
-      this.snackBar.open('Bitte alle Felder ausfüllen!');
-      return;
-    }
-    try {
-      await this.handbrews.createHandbrewPull({
-        handbrew_id: this.data.handbrewId,
-        recipe_key: this.selectedRecipe.key,
-        grinder_setting: this.grinder_setting,
-        beans_g: this.selectedRecipe.beans_g,
-        infusions: this.infusions,
-        infusion_ml: this.infusion_ml,
-        output_ml: this.selectedRecipe.output_ml,
-      });
-      this.snackBar.open('Aufguss gespeichert!');
-      this.dialogRef.close(true);
-    } catch {
-      this.snackBar.open('Fehler beim Speichern des Aufgusses.');
-    }
+  protected async persist(): Promise<HandbrewPull> {
+    const {recipe_key, grinder_setting, infusions, infusion_ml} = this.form.getRawValue();
+    const [pull] = await this.api.createHandbrewPull({
+      handbrew_id: this.handbrew.id,
+      recipe_key,
+      grinder_setting: grinder_setting!,
+      beans_g: this.recipe().beans_g,
+      infusions: infusions!,
+      infusion_ml: infusion_ml!,
+      output_ml: this.recipe().output_ml,
+    });
+    return pull;
   }
 }

@@ -50,13 +50,8 @@ export class EspressosApi {
     return firstValueFrom(this.http.delete<Espresso[]>(`${this.url}/${id}`));
   }
 
-  async getAllExtractions(espresso_id: number): Promise<EspressoPull[]> {
-    try {
-      return await firstValueFrom(this.http.get<EspressoPull[]>(`${this.url}/${espresso_id}/pulls`));
-    } catch (error) {
-      console.error('Fehler beim Laden der Bezüge:', error);
-      return [];
-    }
+  getAllExtractions(espresso_id: number): Promise<EspressoPull[]> {
+    return firstValueFrom(this.http.get<EspressoPull[]>(`${this.url}/${espresso_id}/pulls`));
   }
 
   async updateDefaultRecipe(id: number, recipe: EspressoRecipe): Promise<void> {

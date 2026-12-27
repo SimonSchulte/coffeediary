@@ -10,6 +10,7 @@ export interface Espresso extends EspressoRecipe {
   name: string;
   vendor: string;
   archived?: boolean;
+  created_at?: string;
   espresso_pulls?: EspressoPull[];
 }
 
@@ -23,6 +24,6 @@ export interface EspressoPull {
   gramms: number;
 }
 
-export type NewEspressoInput = Omit<Espresso, 'id' | 'espresso_pulls'>;
+export type NewEspressoInput = Omit<Espresso, 'id' | 'created_at' | 'espresso_pulls'>;
 
 export type NewEspressoPullInput = Omit<EspressoPull, 'id' | 'created_at'>;

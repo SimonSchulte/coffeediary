@@ -28,6 +28,8 @@
               }
             ],
             "styles": [
+              "@fontsource/caprasimo/index.css",
+              "@fontsource-variable/figtree/index.css",
               "src/styles.scss"
             ]
           },
@@ -85,6 +87,8 @@
               }
             ],
             "styles": [
+              "@fontsource/caprasimo/index.css",
+              "@fontsource-variable/figtree/index.css",
               "src/styles.scss"
             ]
           }
