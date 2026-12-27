@@ -3,41 +3,41 @@
 Schritte, die nur mit deinen Zugängen (Cloudflare, Google, GitHub) gehen. Code, Workflows, D1-Datenbank und
 Erstimport der Daten sind fertig. Hintergrund: [`MIGRATION_CLOUDFLARE.md`](MIGRATION_CLOUDFLARE.md).
 
-## 1. Cloudflare
+## Bereits in Cloudflare eingerichtet (per API)
 
-- [ ] **API-Token anlegen**: Dashboard → *My Profile → API Tokens → Create Token* → Vorlage
-      **„Edit Cloudflare Workers“** → unter *Permissions* zusätzlich **Account · D1 · Edit** → Token kopieren.
-- [ ] **Account-ID notieren**: Dashboard → *Workers & Pages* → rechte Seitenleiste „Account ID“.
-- [ ] **workers.dev-Subdomain notieren** (gleiche Seite, z. B. `simon` → App-URL
-      `https://coffeediary.simon.workers.dev`). Falls noch keine existiert: dort einmalig anlegen.
+- [x] Account `0d1c2edb9b5982ba28c02a390f4d5ff2`, workers.dev-Subdomain `altrophie-aequitas`.
+- [x] Worker **`coffeediary`** angelegt, erreichbar unter <https://coffeediary.altrophie-aequitas.workers.dev>
+      (bis zum ersten echten Deploy zeigt er nur „wird gerade eingerichtet“).
+- [x] D1-Binding `DB` → Datenbank `coffeediary`.
+- [x] Secret **`SESSION_SECRET`** zufällig erzeugt und direkt am Worker gespeichert – bleibt bei jedem Deploy
+      erhalten, muss nirgends sonst hinterlegt werden.
+- [x] Account-ID steht in `wrangler.jsonc` → kein GitHub-Secret dafür nötig.
 
-## 2. Google Cloud Console
+## 1. Cloudflare: API-Token für GitHub Actions
 
-- [ ] *APIs & Services → Credentials* → bestehenden **Web-OAuth-Client** öffnen (derselbe, der heute in
-      Supabase unter *Authentication → Providers → Google* hinterlegt ist).
-- [ ] **Client-ID** kopieren (`….apps.googleusercontent.com`).
+- [ ] [Token-Formular mit vorausgewählten Rechten öffnen](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22e086da7e2179491d91ee5f35b3ca210a%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2209b2857d1c31407795e75e3fed8617a1%22%2C%22type%22%3A%22edit%22%7D%5D&name=coffeediary-github-deploy)
+      (Account-Token „coffeediary-github-deploy“ mit **Workers Scripts · Edit** und **D1 · Edit**) →
+      *Continue to summary* → *Create Token* → Token kopieren (wird nur einmal angezeigt).
+- [ ] Als Secret **`CLOUDFLARE_API_TOKEN`** eintragen:
+      <https://github.com/SimonSchulte/coffeediary/settings/secrets/actions/new>
+
+## 2. Google Cloud Console: Client-ID und Origin
+
+- [ ] <https://console.cloud.google.com/apis/credentials> → bestehenden **Web-OAuth-Client** öffnen (derselbe,
+      der in Supabase unter *Authentication → Providers → Google* hinterlegt ist).
 - [ ] Unter *Authorized JavaScript origins* ergänzen:
-  - `https://coffeediary.<sub>.workers.dev`
+  - `https://coffeediary.altrophie-aequitas.workers.dev`
   - `http://localhost:4200` (lokale Entwicklung)
+- [ ] **Client-ID** (`….apps.googleusercontent.com`) in `wrangler.jsonc` → `vars.GOOGLE_CLIENT_ID` eintragen
+      (öffentlicher Wert, kein Secret).
 
-## 3. GitHub → Settings → Secrets and variables → Actions
-
-| Typ      | Name                    | Wert                                             |
-| -------- | ----------------------- | ------------------------------------------------ |
-| Secret   | `CLOUDFLARE_API_TOKEN`  | Token aus 1.                                     |
-| Secret   | `CLOUDFLARE_ACCOUNT_ID` | Account-ID aus 1.                                |
-| Secret   | `SESSION_SECRET`        | zufällig, z. B. Ausgabe von `openssl rand -hex 32` |
-| Variable | `GOOGLE_CLIENT_ID`      | Client-ID aus 2.                                 |
-
-- [ ] Alle vier angelegt.
-
-## 4. Daten aktuell halten
+## 3. Daten aktuell halten
 
 - [x] Seit dem Erstimport (15.10.2026) keine neuen Daten in Supabase (Stand 31.10.2026). D1 ist aktuell:
       6 Espressi, 9 Pulls, 2 Handbrews, 1 Aufguss, 3 Nutzer, Migration `0001_init.sql` vermerkt.
 - Nicht mehr in der alten App erfassen – sonst vor dem Merge Daten neu übernehmen.
 
-## 5. Erst-Deploy & Test
+## 4. Erst-Deploy & Test
 
 - [ ] PR mergen → der Workflow **Deploy to Cloudflare** startet automatisch (der Konfigurations-Check sagt
       genau, was ggf. noch fehlt; danach über *Actions → Deploy to Cloudflare → Run workflow* neu starten).
@@ -51,7 +51,7 @@ Erstimport der Daten sind fertig. Hintergrund: [`MIGRATION_CLOUDFLARE.md`](MIGRA
 - [ ] Homescreen-Lesezeichen auf die neue URL umstellen.
 - Ab jetzt deployt jeder Push auf `main` automatisch.
 
-## 6. Rückbau (nach 2–4 Wochen stabilem Betrieb)
+## 5. Rückbau (nach 2–4 Wochen stabilem Betrieb)
 
 - [ ] GitHub Pages deaktivieren (*Repo → Settings → Pages*), Branch `gh-pages` löschen.
 - [ ] Supabase: letzten Export archivieren, Projekt `coffeediary` löschen (damit ist auch der alte anon key in
