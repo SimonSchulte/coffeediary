@@ -37,6 +37,10 @@ import {AuthService} from '../services/auth.service';
           Personen
         </a>
       }
+      <a mat-menu-item href="/datenschutz">
+        <mat-icon svgIcon="shield" />
+        Datenschutz
+      </a>
       <button mat-menu-item (click)="auth.signOut()">
         <mat-icon svgIcon="logout" />
         Abmelden

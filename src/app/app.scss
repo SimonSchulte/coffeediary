@@ -48,4 +48,14 @@ main {
     margin-top: 24px;
     font-size: 0.875rem;
   }
+
+  .legal {
+    font-size: 0.875rem;
+
+    a {
+      display: inline-block;
+      padding: 12px;
+      color: inherit;
+    }
+  }
 }
