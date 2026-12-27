@@ -21,7 +21,7 @@
   ],
   "vars": {
     // Web-OAuth-Client-ID aus der Google Cloud Console (öffentlich, kein Secret)
-    "GOOGLE_CLIENT_ID": "REPLACE_ME.apps.googleusercontent.com",
+    "GOOGLE_CLIENT_ID": "678445296436-4nqfqop2858vosoqir9mt04c0et8m5pk.apps.googleusercontent.com",
     "ALLOWED_ORIGINS": "https://localhost,http://localhost:4200"
   }
   // Secret SESSION_SECRET ist direkt am Worker in Cloudflare hinterlegt und bleibt bei Deploys erhalten.

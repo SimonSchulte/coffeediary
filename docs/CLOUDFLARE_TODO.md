@@ -15,20 +15,20 @@ Erstimport der Daten sind fertig. Hintergrund: [`MIGRATION_CLOUDFLARE.md`](MIGRA
 
 ## 1. Cloudflare: API-Token für GitHub Actions
 
-- [ ] [Token-Formular mit vorausgewählten Rechten öffnen](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22e086da7e2179491d91ee5f35b3ca210a%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2209b2857d1c31407795e75e3fed8617a1%22%2C%22type%22%3A%22edit%22%7D%5D&name=coffeediary-github-deploy)
+- [x] [Token-Formular mit vorausgewählten Rechten öffnen](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22e086da7e2179491d91ee5f35b3ca210a%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2209b2857d1c31407795e75e3fed8617a1%22%2C%22type%22%3A%22edit%22%7D%5D&name=coffeediary-github-deploy)
       (Account-Token „coffeediary-github-deploy“ mit **Workers Scripts · Edit** und **D1 · Edit**) →
       *Continue to summary* → *Create Token* → Token kopieren (wird nur einmal angezeigt).
-- [ ] Als Secret **`CLOUDFLARE_API_TOKEN`** eintragen:
+- [x] Als Secret **`CLOUDFLARE_API_TOKEN`** eintragen:
       <https://github.com/SimonSchulte/coffeediary/settings/secrets/actions/new>
 
 ## 2. Google Cloud Console: Client-ID und Origin
 
-- [ ] <https://console.cloud.google.com/apis/credentials> → bestehenden **Web-OAuth-Client** öffnen (derselbe,
+- [x] <https://console.cloud.google.com/apis/credentials> → bestehenden **Web-OAuth-Client** öffnen (derselbe,
       der in Supabase unter *Authentication → Providers → Google* hinterlegt ist).
-- [ ] Unter *Authorized JavaScript origins* ergänzen:
+- [x] Unter *Authorized JavaScript origins* ergänzen:
   - `https://coffeediary.altrophie-aequitas.workers.dev`
   - `http://localhost:4200` (lokale Entwicklung)
-- [ ] **Client-ID** (`….apps.googleusercontent.com`) in `wrangler.jsonc` → `vars.GOOGLE_CLIENT_ID` eintragen
+- [x] **Client-ID** (`….apps.googleusercontent.com`) in `wrangler.jsonc` → `vars.GOOGLE_CLIENT_ID` eintragen
       (öffentlicher Wert, kein Secret).
 
 ## 3. Daten aktuell halten
