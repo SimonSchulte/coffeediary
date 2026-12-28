@@ -10,20 +10,22 @@ import {
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
+import {MatMenuModule} from '@angular/material/menu';
 import {RouterLink} from '@angular/router';
 import {HandbrewsApi} from '../backend/handbrews.api';
 import {HandbrewPull} from '../models/handbrew';
 import {scoreBreakdown} from '../models/rating';
 import {SnackBarService} from '../services/snack-bar.service';
-import {RATING_DIALOG} from '../ui/dialog-options';
+import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {PullScore} from '../ui/pull-score.component';
 import {ListState} from '../ui/list-state.component';
+import NewHandbrewPullDialog, {HandbrewPullDialogData} from './new-handbrew-pull-dialog.component';
 
 @Component({
   selector: 'app-handbrew-pulls-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, RouterLink, ListState, PullScore],
+  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, MatMenuModule, RouterLink, ListState, PullScore],
   template: `
     <section class="cd-page">
       <header class="cd-page-head cd-page-head--back">
@@ -50,6 +52,15 @@ import {ListState} from '../ui/list-state.component';
                   }
                 </div>
                 <cd-pull-score [pull]="pull" (rate)="rate(pull)" />
+                <button matIconButton [matMenuTriggerFor]="menu" aria-label="Weitere Aktionen">
+                  <mat-icon svgIcon="more_vert" />
+                </button>
+                <mat-menu #menu="matMenu">
+                  <button mat-menu-item (click)="correct(pull)">
+                    <mat-icon svgIcon="edit" />
+                    Korrigieren
+                  </button>
+                </mat-menu>
               </li>
             }
           </ol>
@@ -83,6 +94,26 @@ export class HandbrewPullsOverviewComponent {
     },
   });
 
+  protected correct(pull: HandbrewPull): void {
+    this.dialog
+      .open<NewHandbrewPullDialog, HandbrewPullDialogData, HandbrewPull>(NewHandbrewPullDialog, {
+        ...FORM_DIALOG,
+        data: {handbrew: this.data.value()!.handbrew, pull},
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.replace(saved);
+        this.snackBar.open('Aufguss korrigiert');
+      });
+  }
+
+  private replace(pull: HandbrewPull): void {
+    this.data.update(
+      (data) => data && {...data, pulls: data.pulls.map((p) => (p.id === pull.id ? pull : p))},
+    );
+  }
+
   protected rate(pull: HandbrewPull): void {
     const data: RatingDialogData<HandbrewPull> = {
       name: this.data.value()!.handbrew.name,
@@ -94,10 +125,7 @@ export class HandbrewPullsOverviewComponent {
       .afterClosed()
       .subscribe((rated) => {
         if (!rated) return;
-        this.data.update(
-          (data) =>
-            data && {...data, pulls: data.pulls.map((p) => (p.id === rated.id ? rated : p))},
-        );
+        this.replace(rated);
         this.snackBar.open('Bewertung gespeichert');
       });
   }

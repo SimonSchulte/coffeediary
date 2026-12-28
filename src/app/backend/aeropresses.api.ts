@@ -40,6 +40,14 @@ export class AeropressesApi {
     return firstValueFrom(this.http.get<AeropressPull[]>(`${this.url}/${aeropress_id}/pulls`));
   }
 
+  /** Korrigiert die Werte eines Eintrags; Datum und Noten bleiben. */
+  async updatePull(pull: AeropressPull, values: NewAeropressPullInput): Promise<AeropressPull> {
+    const saved = await firstValueFrom(
+      this.http.patch<AeropressPull>(`${this.url}/${pull.aeropress_id}/pulls/${pull.id}`, values),
+    );
+    return {...pull, ...saved};
+  }
+
   /** Speichert die Noten der angemeldeten Person; liefert den Bezug mit den Noten aller Personen. */
   async ratePull(pull: AeropressPull, scores: Scores): Promise<AeropressPull> {
     const ratings = await firstValueFrom(

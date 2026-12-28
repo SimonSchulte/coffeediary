@@ -6,9 +6,11 @@ import {SnackBarService} from '../services/snack-bar.service';
 import NewHandbrewPullDialog from './new-handbrew-pull-dialog.component';
 
 describe('NewHandbrewPullDialog', () => {
-  const api = {createHandbrewPull: jasmine.createSpy()};
+  const api = {createHandbrewPull: jasmine.createSpy(), updatePull: jasmine.createSpy()};
 
-  async function render(pulls: object[]) {
+  async function render(pulls: object[], pull?: object) {
+    api.updatePull.calls.reset();
+    api.updatePull.and.resolveTo(pull);
     api.createHandbrewPull.calls.reset();
     api.createHandbrewPull.and.resolveTo([{id: 1}]);
     TestBed.configureTestingModule({
@@ -17,7 +19,7 @@ describe('NewHandbrewPullDialog', () => {
         {provide: HandbrewsApi, useValue: api},
         {provide: MatDialogRef, useValue: {close: () => undefined}},
         {provide: SnackBarService, useValue: {open: () => undefined}},
-        {provide: MAT_DIALOG_DATA, useValue: {id: 3, name: 'Kenia', handbrew_pulls: pulls}},
+        {provide: MAT_DIALOG_DATA, useValue: {handbrew: {id: 3, name: 'Kenia', handbrew_pulls: pulls}, pull}},
       ],
     });
     const fixture = TestBed.createComponent(NewHandbrewPullDialog);
@@ -53,6 +55,17 @@ describe('NewHandbrewPullDialog', () => {
       infusions: 5,
       infusion_ml: 75,
     });
+  });
+
+  it('korrigiert einen vorhandenen Aufguss, statt einen neuen anzulegen', async () => {
+    const values = {handbrew_id: 3, beans_g: 180, output_ml: 300, grinder_setting: 21, infusions: 5, infusion_ml: 60};
+    const pull = {id: 9, created_at: '2026-01-01', ...values};
+    const d = await render([], pull);
+    expect(d.field('infusions').value).toBe('5');
+    d.type('beans_g', '18');
+    await d.submit();
+    expect(api.updatePull).toHaveBeenCalledOnceWith(pull, {...values, beans_g: 18});
+    expect(api.createHandbrewPull).not.toHaveBeenCalled();
   });
 
   it('übernimmt die Mengen des letzten Aufgusses', async () => {

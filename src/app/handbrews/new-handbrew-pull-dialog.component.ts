@@ -13,6 +13,12 @@ import {DecimalInput} from '../ui/decimal-input.directive';
 import {FormDialog} from '../ui/form-dialog';
 import {Glass} from '../ui/glass.component';
 
+export interface HandbrewPullDialogData {
+  handbrew: Handbrew;
+  /** Eintrag, der korrigiert wird; fehlt beim Erfassen. */
+  pull?: HandbrewPull;
+}
+
 @Component({
   selector: 'app-new-handbrew-pull-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +34,7 @@ import {Glass} from '../ui/glass.component';
   ],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
-      <h2 mat-dialog-title>{{ handbrew.name }}</h2>
+      <h2 mat-dialog-title>{{ pull ? 'Aufguss korrigieren' : handbrew.name }}</h2>
       <mat-dialog-content>
         <div class="cd-preview">
           <cd-glass filter [amount]="poured()" />
@@ -77,7 +83,7 @@ import {Glass} from '../ui/glass.component';
       <mat-dialog-actions>
         <button matButton type="button" mat-dialog-close [disabled]="saving()">Abbrechen</button>
         <button matButton="filled" type="submit" [disabled]="saving()">
-          {{ saving() ? 'Speichert…' : 'Aufguss speichern' }}
+          {{ saving() ? 'Speichert…' : (pull ? 'Speichern' : 'Aufguss speichern') }}
         </button>
       </mat-dialog-actions>
     </form>
@@ -85,8 +91,10 @@ import {Glass} from '../ui/glass.component';
 })
 export default class NewHandbrewPullDialog extends FormDialog<HandbrewPull> {
   private readonly api = inject(HandbrewsApi);
-  protected readonly handbrew = inject<Handbrew>(MAT_DIALOG_DATA);
-  private readonly last = latestPull(this.handbrew.handbrew_pulls);
+  private readonly data = inject<HandbrewPullDialogData>(MAT_DIALOG_DATA);
+  protected readonly handbrew = this.data.handbrew;
+  protected readonly pull = this.data.pull;
+  private readonly last = this.pull ?? latestPull(this.handbrew.handbrew_pulls);
 
   // Alles Vorgaben, keine Messwerte: Der letzte Aufguss ist der beste Startwert.
   protected readonly form = new FormGroup({
@@ -113,14 +121,16 @@ export default class NewHandbrewPullDialog extends FormDialog<HandbrewPull> {
 
   protected async persist(): Promise<HandbrewPull> {
     const {beans_g, output_ml, grinder_setting, infusions, infusion_ml} = this.form.getRawValue();
-    const [pull] = await this.api.createHandbrewPull({
+    const values = {
       handbrew_id: this.handbrew.id,
       grinder_setting: grinder_setting!,
       beans_g: beans_g!,
       infusions: infusions!,
       infusion_ml: infusion_ml!,
       output_ml: output_ml!,
-    });
-    return pull;
+    };
+    if (this.pull) return this.api.updatePull(this.pull, values);
+    const [created] = await this.api.createHandbrewPull(values);
+    return created;
   }
 }

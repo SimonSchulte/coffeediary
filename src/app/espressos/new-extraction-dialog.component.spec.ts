@@ -23,7 +23,9 @@ describe('NewExtractionDialog', () => {
         {provide: SnackBarService, useValue: snackBar},
         {
           provide: MAT_DIALOG_DATA,
-          useValue: {id: 7, name: 'Cuba', vendor: 'L', gramms: 18, ratio: 2, grinder_setting: 9, runtime: 25},
+          useValue: {
+            espresso: {id: 7, name: 'Cuba', vendor: 'L', gramms: 18, ratio: 2, grinder_setting: 9, runtime: 25},
+          },
         },
       ],
     });

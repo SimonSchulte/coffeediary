@@ -13,7 +13,7 @@ import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {ListState} from '../ui/list-state.component';
 import {HandbrewCardComponent} from './handbrew-card.component';
-import NewHandbrewPullDialog from './new-handbrew-pull-dialog.component';
+import NewHandbrewPullDialog, {HandbrewPullDialogData} from './new-handbrew-pull-dialog.component';
 
 /** Aktive Handbrews bzw. – mit `archived` aus den Routendaten – das Archiv. */
 @Component({
@@ -121,9 +121,9 @@ export class HandbrewsComponent {
 
   protected recordPull(handbrew: Handbrew): void {
     this.dialog
-      .open<NewHandbrewPullDialog, Handbrew, HandbrewPull>(NewHandbrewPullDialog, {
+      .open<NewHandbrewPullDialog, HandbrewPullDialogData, HandbrewPull>(NewHandbrewPullDialog, {
         ...FORM_DIALOG,
-        data: handbrew,
+        data: {handbrew},
       })
       .afterClosed()
       .subscribe((pull) => {

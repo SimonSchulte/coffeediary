@@ -16,6 +16,12 @@ import {Glass} from '../ui/glass.component';
 const quantity = (value: number | null) =>
   new FormControl(value, [Validators.required, Validators.min(0.1)]);
 
+export interface EspressoPullDialogData {
+  espresso: Espresso;
+  /** Eintrag, der korrigiert wird; fehlt beim Erfassen. */
+  pull?: EspressoPull;
+}
+
 @Component({
   selector: 'app-new-extraction-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +37,7 @@ const quantity = (value: number | null) =>
   ],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
-      <h2 mat-dialog-title>{{ espresso.name }}</h2>
+      <h2 mat-dialog-title>{{ pull ? 'Bezug korrigieren' : espresso.name }}</h2>
       <mat-dialog-content>
         <div class="cd-preview">
           <cd-glass [amount]="output()" />
@@ -77,7 +83,7 @@ const quantity = (value: number | null) =>
       <mat-dialog-actions>
         <button matButton type="button" mat-dialog-close [disabled]="saving()">Abbrechen</button>
         <button matButton="filled" type="submit" [disabled]="saving()">
-          {{ saving() ? 'Speichert…' : 'Bezug speichern' }}
+          {{ saving() ? 'Speichert…' : (pull ? 'Speichern' : 'Bezug speichern') }}
         </button>
       </mat-dialog-actions>
     </form>
@@ -85,18 +91,20 @@ const quantity = (value: number | null) =>
 })
 export default class NewExtractionDialog extends FormDialog<EspressoPull> {
   private readonly api = inject(EspressosApi);
-  protected readonly espresso = inject<Espresso>(MAT_DIALOG_DATA);
-  protected readonly last = latestPull(this.espresso.espresso_pulls);
+  private readonly data = inject<EspressoPullDialogData>(MAT_DIALOG_DATA);
+  protected readonly espresso = this.data.espresso;
+  protected readonly pull = this.data.pull;
+  protected readonly last = this.pull ? null : latestPull(this.espresso.espresso_pulls);
 
   // Mahlgrad und Bohnen kommen aus dem Rezept; Zeit und Output misst man bei jedem Bezug neu.
   protected readonly form = new FormGroup({
-    runtime: quantity(null),
-    output: quantity(null),
+    runtime: quantity(this.pull?.runtime ?? null),
+    output: quantity(this.pull?.output ?? null),
     grinder_setting: new FormControl<number | null>(
-      this.espresso.grinder_setting,
+      this.pull ? this.pull.grinder_setting : this.espresso.grinder_setting,
       Validators.required,
     ),
-    gramms: quantity(this.espresso.gramms),
+    gramms: quantity(this.pull ? this.pull.gramms : this.espresso.gramms),
   });
 
   private readonly values = toSignal(this.form.valueChanges, {initialValue: this.form.value});
@@ -113,13 +121,15 @@ export default class NewExtractionDialog extends FormDialog<EspressoPull> {
 
   protected async persist(): Promise<EspressoPull> {
     const {runtime, output, grinder_setting, gramms} = this.form.getRawValue();
-    const [pull] = await this.api.createEspressoPull({
+    const values = {
       espresso_id: this.espresso.id,
       runtime: runtime!,
       output: output!,
       grinder_setting: grinder_setting!,
       gramms: gramms!,
-    });
-    return pull;
+    };
+    if (this.pull) return this.api.updatePull(this.pull, values);
+    const [created] = await this.api.createEspressoPull(values);
+    return created;
   }
 }

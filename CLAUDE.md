@@ -31,7 +31,7 @@ Routing is in `src/app/app.routes.ts` and uses lazy `loadComponent` for feature 
 - `src/app/backend/` — the only data-access layer in the app: `CoffeesApi` / `EspressosApi` / `HandbrewsApi` / `AeropressesApi` (HttpClient → `/api`, Promise-based), base URL via the `API_BASE_URL` token in `api.config.ts`. Responses keep the nested shape (`espresso_pulls`, `handbrew_pulls`, `aeropress_pulls`).
 - `src/app/services/` — cross-cutting Angular services (`snack-bar.service.ts`, `auth.service.ts` – Google Identity Services login against the Worker, `auth.interceptor.ts`).
 - `src/app/coffees/` — the one create/edit dialog for all brew methods.
-- `src/app/espressos/`, `src/app/handbrews/`, `src/app/aeropress/` — feature components, built in parallel: list page (also serves the archive via the `archived` route data), card, dialog for a new pull, pull history. Lists load through `resource()` and are patched locally after a save.
+- `src/app/espressos/`, `src/app/handbrews/`, `src/app/aeropress/` — feature components, built in parallel: list page (also serves the archive via the `archived` route data), card, dialog for a new pull (also corrects an existing one from the history, `PATCH /api/<resource>/<id>/pulls/<pullId>`), pull history. Lists load through `resource()` and are patched locally after a save.
 - `src/app/ui/` — shell (`app-toolbar`, bottom navigation `app-nav`) and shared building blocks: `cd-glass` (drawn glass whose fill level is the output), `cd-list-state` (loading/error with retry), `FormDialog` (base class: blocks double submits, stays open when saving fails), `RatingDialog` (tasting scores), `cdDecimal` (number input that accepts comma and dot; never use `type="number"`), `icons.ts`.
 
 ### Coffees and brew methods

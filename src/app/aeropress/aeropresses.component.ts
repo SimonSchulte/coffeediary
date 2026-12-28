@@ -14,7 +14,7 @@ import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {AeropressIcon} from '../ui/aeropress-icon.component';
 import {ListState} from '../ui/list-state.component';
 import {AeropressCardComponent} from './aeropress-card.component';
-import NewAeropressPullDialog from './new-aeropress-pull-dialog.component';
+import NewAeropressPullDialog, {AeropressPullDialogData} from './new-aeropress-pull-dialog.component';
 
 /** Aktive AeroPress-Kaffees bzw. – mit `archived` aus den Routendaten – das Archiv. */
 @Component({
@@ -122,9 +122,9 @@ export class AeropressesComponent {
 
   protected recordPull(aeropress: Aeropress): void {
     this.dialog
-      .open<NewAeropressPullDialog, Aeropress, AeropressPull>(NewAeropressPullDialog, {
+      .open<NewAeropressPullDialog, AeropressPullDialogData, AeropressPull>(NewAeropressPullDialog, {
         ...FORM_DIALOG,
-        data: aeropress,
+        data: {aeropress},
       })
       .afterClosed()
       .subscribe((pull) => {

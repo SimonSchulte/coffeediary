@@ -16,10 +16,11 @@ import {EspressosApi} from '../backend/espressos.api';
 import {Espresso, EspressoPull, EspressoRecipe} from '../models/espresso';
 import {scoreBreakdown} from '../models/rating';
 import {SnackBarService} from '../services/snack-bar.service';
-import {RATING_DIALOG} from '../ui/dialog-options';
+import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {PullScore} from '../ui/pull-score.component';
 import {ListState} from '../ui/list-state.component';
+import NewExtractionDialog, {EspressoPullDialogData} from './new-extraction-dialog.component';
 
 @Component({
   selector: 'app-extraction-overview',
@@ -55,6 +56,10 @@ import {ListState} from '../ui/list-state.component';
                   <mat-icon svgIcon="more_vert" />
                 </button>
                 <mat-menu #menu="matMenu">
+                  <button mat-menu-item (click)="correct(pull)">
+                    <mat-icon svgIcon="edit" />
+                    Korrigieren
+                  </button>
                   <button mat-menu-item (click)="useAsRecipe(pull)">
                     <mat-icon svgIcon="bookmark_added" />
                     Als Rezept übernehmen
@@ -96,6 +101,26 @@ export class ExtractionOverviewComponent {
     },
   });
 
+  protected correct(pull: EspressoPull): void {
+    this.dialog
+      .open<NewExtractionDialog, EspressoPullDialogData, EspressoPull>(NewExtractionDialog, {
+        ...FORM_DIALOG,
+        data: {espresso: this.data.value()!.espresso, pull},
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.replace(saved);
+        this.snackBar.open('Bezug korrigiert');
+      });
+  }
+
+  private replace(pull: EspressoPull): void {
+    this.data.update(
+      (data) => data && {...data, pulls: data.pulls.map((p) => (p.id === pull.id ? pull : p))},
+    );
+  }
+
   protected rate(pull: EspressoPull): void {
     const data: RatingDialogData<EspressoPull> = {
       name: this.data.value()!.espresso.name,
@@ -107,10 +132,7 @@ export class ExtractionOverviewComponent {
       .afterClosed()
       .subscribe((rated) => {
         if (!rated) return;
-        this.data.update(
-          (data) =>
-            data && {...data, pulls: data.pulls.map((p) => (p.id === rated.id ? rated : p))},
-        );
+        this.replace(rated);
         this.snackBar.open('Bewertung gespeichert');
       });
   }

@@ -57,6 +57,14 @@ export class EspressosApi {
     await this.update(id, recipe);
   }
 
+  /** Korrigiert die Werte eines Eintrags; Datum und Noten bleiben. */
+  async updatePull(pull: EspressoPull, values: NewEspressoPullInput): Promise<EspressoPull> {
+    const saved = await firstValueFrom(
+      this.http.patch<EspressoPull>(`${this.url}/${pull.espresso_id}/pulls/${pull.id}`, values),
+    );
+    return {...pull, ...saved};
+  }
+
   /** Speichert die Noten der angemeldeten Person; liefert den Bezug mit den Noten aller Personen. */
   async ratePull(pull: EspressoPull, scores: Scores): Promise<EspressoPull> {
     const ratings = await firstValueFrom(

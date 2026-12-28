@@ -11,6 +11,12 @@ import {DecimalInput} from '../ui/decimal-input.directive';
 import {FormDialog} from '../ui/form-dialog';
 import {Glass} from '../ui/glass.component';
 
+export interface AeropressPullDialogData {
+  aeropress: Aeropress;
+  /** Eintrag, der korrigiert wird; fehlt beim Erfassen. */
+  pull?: AeropressPull;
+}
+
 @Component({
   selector: 'app-new-aeropress-pull-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,7 +31,7 @@ import {Glass} from '../ui/glass.component';
   ],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
-      <h2 mat-dialog-title>{{ aeropress.name }}</h2>
+      <h2 mat-dialog-title>{{ pull ? 'Bezug korrigieren' : aeropress.name }}</h2>
       <mat-dialog-content>
         <div class="cd-preview">
           <cd-glass filter [amount]="water" />
@@ -57,7 +63,7 @@ import {Glass} from '../ui/glass.component';
       <mat-dialog-actions>
         <button matButton type="button" mat-dialog-close [disabled]="saving()">Abbrechen</button>
         <button matButton="filled" type="submit" [disabled]="saving()">
-          {{ saving() ? 'Speichert…' : 'Bezug speichern' }}
+          {{ saving() ? 'Speichert…' : (pull ? 'Speichern' : 'Bezug speichern') }}
         </button>
       </mat-dialog-actions>
     </form>
@@ -65,9 +71,11 @@ import {Glass} from '../ui/glass.component';
 })
 export default class NewAeropressPullDialog extends FormDialog<AeropressPull> {
   private readonly api = inject(AeropressesApi);
-  protected readonly aeropress = inject<Aeropress>(MAT_DIALOG_DATA);
+  private readonly data = inject<AeropressPullDialogData>(MAT_DIALOG_DATA);
+  protected readonly aeropress = this.data.aeropress;
+  protected readonly pull = this.data.pull;
   protected readonly water = AEROPRESS_WATER_ML;
-  private readonly last = latestPull(this.aeropress.aeropress_pulls);
+  private readonly last = this.pull ?? latestPull(this.aeropress.aeropress_pulls);
 
   // Alles Vorgaben, keine Messwerte: Der letzte Bezug ist der beste Startwert.
   protected readonly form = new FormGroup({
@@ -81,12 +89,14 @@ export default class NewAeropressPullDialog extends FormDialog<AeropressPull> {
 
   protected async persist(): Promise<AeropressPull> {
     const {beans_g, grinder_setting, bloom_min} = this.form.getRawValue();
-    const [pull] = await this.api.createAeropressPull({
+    const values = {
       aeropress_id: this.aeropress.id,
       beans_g: beans_g!,
       grinder_setting: grinder_setting!,
       bloom_min: bloom_min!,
-    });
-    return pull;
+    };
+    if (this.pull) return this.api.updatePull(this.pull, values);
+    const [created] = await this.api.createAeropressPull(values);
+    return created;
   }
 }
