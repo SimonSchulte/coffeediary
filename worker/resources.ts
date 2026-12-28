@@ -80,7 +80,7 @@ export const ENTRY_COLUMNS = `t.*, c.name, c.vendor, ${METHODS_COLUMN}`;
 
 type Row = Record<string, unknown>;
 
-/** Routet `/api/<resource>[/<id>[/pulls[/<pullId>/rating]]]`. */
+/** Routet `/api/<resource>[/<id>[/pulls[/<pullId>[/rating]]]]`. */
 export async function handleResource(
   request: Request,
   env: Env,
@@ -106,6 +106,10 @@ export async function handleResource(
     if (method === 'PUT') {
       const body = await readJson(request);
       return json(await saveOwnRating(env, ratingTables(config), user, id, pullId, body));
+    }
+  } else if (sub === 'pulls' && pullId !== null && pullSub === undefined) {
+    if (method === 'PATCH') {
+      return json(await updatePull(env, config, id, pullId, await readJson(request)));
     }
   } else if (sub === 'pulls' && pullId === null) {
     if (method === 'GET') return json(await listPulls(env, user, config, id));
@@ -218,6 +222,28 @@ async function insertPull(
     ).bind(...Object.values(values)),
   );
   return results.map((pull) => ({...pull, ratings: []}));
+}
+
+/** Korrigiert die Werte eines Bezugs; Datum und Noten bleiben. Antwort ohne `ratings`. */
+async function updatePull(
+  env: Env,
+  config: ResourceConfig,
+  parentId: number,
+  pullId: number,
+  body: Row,
+): Promise<Row> {
+  const {pulls} = config;
+  const values = pick(body, pulls.fields, []);
+  const columns = Object.keys(values);
+  if (columns.length === 0) throw new HttpError(400, 'Keine gültigen Felder');
+  const {results} = await run(
+    env.DB.prepare(
+      `UPDATE ${pulls.table} SET ${columns.map((c) => `${c} = ?`).join(', ')}
+       WHERE id = ? AND ${pulls.parentKey} = ? RETURNING *`,
+    ).bind(...Object.values(values), pullId, parentId),
+  );
+  if (!results[0]) throw new HttpError(404, 'Nicht gefunden');
+  return results[0];
 }
 
 /** Übernimmt nur erlaubte Spalten mit skalaren Werten; Booleans werden zu 0/1. */

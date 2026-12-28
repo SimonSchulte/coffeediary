@@ -13,7 +13,7 @@ import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
 import {ListState} from '../ui/list-state.component';
 import {EspressoCardComponent} from './espresso-card.component';
-import NewExtractionDialog from './new-extraction-dialog.component';
+import NewExtractionDialog, {EspressoPullDialogData} from './new-extraction-dialog.component';
 
 /** Aktive Espressi bzw. – mit `archived` aus den Routendaten – das Archiv. */
 @Component({
@@ -121,9 +121,9 @@ export class EspressosComponent {
 
   protected recordPull(espresso: Espresso): void {
     this.dialog
-      .open<NewExtractionDialog, Espresso, EspressoPull>(NewExtractionDialog, {
+      .open<NewExtractionDialog, EspressoPullDialogData, EspressoPull>(NewExtractionDialog, {
         ...FORM_DIALOG,
-        data: espresso,
+        data: {espresso},
       })
       .afterClosed()
       .subscribe((pull) => {

@@ -17,7 +17,7 @@ describe('NewAeropressPullDialog', () => {
         {provide: AeropressesApi, useValue: api},
         {provide: MatDialogRef, useValue: {close: () => undefined}},
         {provide: SnackBarService, useValue: {open: () => undefined}},
-        {provide: MAT_DIALOG_DATA, useValue: {id: 3, name: 'Kenia'}},
+        {provide: MAT_DIALOG_DATA, useValue: {aeropress: {id: 3, name: 'Kenia'}}},
       ],
     });
     const fixture = TestBed.createComponent(NewAeropressPullDialog);

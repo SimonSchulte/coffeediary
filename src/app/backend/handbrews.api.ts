@@ -40,6 +40,14 @@ export class HandbrewsApi {
     return firstValueFrom(this.http.get<HandbrewPull[]>(`${this.url}/${handbrew_id}/pulls`));
   }
 
+  /** Korrigiert die Werte eines Eintrags; Datum und Noten bleiben. */
+  async updatePull(pull: HandbrewPull, values: NewHandbrewPullInput): Promise<HandbrewPull> {
+    const saved = await firstValueFrom(
+      this.http.patch<HandbrewPull>(`${this.url}/${pull.handbrew_id}/pulls/${pull.id}`, values),
+    );
+    return {...pull, ...saved};
+  }
+
   /** Speichert die Noten der angemeldeten Person; liefert den Bezug mit den Noten aller Personen. */
   async ratePull(pull: HandbrewPull, scores: Scores): Promise<HandbrewPull> {
     const ratings = await firstValueFrom(
