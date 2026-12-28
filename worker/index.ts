@@ -2,11 +2,13 @@ import {authenticate, loginWithGoogle, logout} from './auth';
 import {handleCoffees} from './coffees';
 import {Env} from './env';
 import {HttpError, json} from './http';
+import {handleInvitation} from './invitations';
+import {handlePush} from './push';
 import {handleResource, RESOURCES} from './resources';
 import {handleUsers} from './users';
 
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) {
       return serveApp(request, env, url);
@@ -19,7 +21,7 @@ export default {
 
     let response: Response;
     try {
-      response = await handleApi(request, env, url.pathname);
+      response = await handleApi(request, env, ctx, url.pathname);
     } catch (error) {
       if (error instanceof HttpError) {
         response = json({error: error.message}, {status: error.status});
@@ -52,7 +54,12 @@ function serveApp(request: Request, env: Env, url: URL): Promise<Response> | Res
   return env.ASSETS.fetch(new Request(new URL('/', url), request));
 }
 
-async function handleApi(request: Request, env: Env, pathname: string): Promise<Response> {
+async function handleApi(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  pathname: string,
+): Promise<Response> {
   const segments = pathname.split('/').filter(Boolean).slice(1); // ohne "api"
 
   if (segments[0] === 'auth') {
@@ -76,6 +83,13 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
     return handleUsers(request, env, user);
   }
 
+  if (segments[0] === 'push' && segments.length === 1) {
+    return handlePush(request, env, user);
+  }
+  if (segments[0] === 'invitations' && segments[1] && segments.length <= 3) {
+    return handleInvitation(request, env, user, segments[1], segments[2]);
+  }
+
   if (segments[0] === 'coffees' && segments.length <= 2) {
     return handleCoffees(request, env, parseId(segments[1]));
   }
@@ -87,6 +101,7 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
   return handleResource(
     request,
     env,
+    ctx,
     user,
     config,
     parseId(rawId),

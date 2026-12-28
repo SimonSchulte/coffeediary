@@ -1,7 +1,10 @@
+import {Location} from '@angular/common';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
-import {computed, inject, Injectable, signal} from '@angular/core';
+import {computed, inject, Injectable, Injector, signal} from '@angular/core';
 import {firstValueFrom} from 'rxjs';
 import {API_BASE_URL} from '../backend/api.config';
+import {invitationToken} from '../models/invitation';
+import {PushService} from './push.service';
 
 export interface User {
   email: string;
@@ -39,12 +42,19 @@ declare global {
 export class AuthService {
   private http = inject(HttpClient);
   private api = inject(API_BASE_URL);
+  private injector = inject(Injector);
+  private location = inject(Location);
 
   readonly user = signal<User | null>(null);
   readonly loggedIn = computed(() => this.user() !== null);
   /** Blendet nur die Oberfläche ein; durchgesetzt wird die Rolle im Worker. */
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
   readonly error = signal<string | null>(null);
+
+  /** Token des Einladungslinks, über den die App geöffnet wurde; kann neue Leute freischalten. */
+  invitation(): string | null {
+    return invitationToken(this.location.path());
+  }
 
   private readonly session = signal<'checking' | 'offline' | 'checked'>('checking');
   /** `checking` verhindert ein Aufblitzen des Login-Screens, `offline` heißt: Session unbekannt. */
@@ -86,6 +96,7 @@ export class AuthService {
   }
 
   async signOut(): Promise<void> {
+    await this.injector.get(PushService).disable().catch(() => undefined);
     await firstValueFrom(this.http.post(`${this.api}/auth/logout`, null)).catch(() => undefined);
     window.google?.accounts.id.disableAutoSelect();
     this.user.set(null);
@@ -112,16 +123,19 @@ export class AuthService {
 
   private async loginWithIdToken(idToken: string): Promise<void> {
     this.error.set(null);
+    const invitation = this.invitation();
     try {
       const {user} = await firstValueFrom(
-        this.http.post<{user: User}>(`${this.api}/auth/google`, {idToken}),
+        this.http.post<{user: User}>(`${this.api}/auth/google`, {idToken, invitation}),
       );
       this.user.set(user);
     } catch (error: unknown) {
       const status = (error as {status?: number}).status;
       this.error.set(
         status === 403
-          ? 'Für diese E-Mail-Adresse ist kein Zugang freigeschaltet.'
+          ? invitation
+            ? 'Diese Einladung schaltet dich nicht frei, vielleicht ist sie abgelaufen. Frag nach einem neuen Link.'
+            : 'Für diese E-Mail-Adresse ist kein Zugang freigeschaltet.'
           : 'Anmeldung fehlgeschlagen. Bitte erneut versuchen.',
       );
     }

@@ -1,9 +1,10 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
 import {RouterLink} from '@angular/router';
 import {AuthService} from '../services/auth.service';
+import {PushService} from '../services/push.service';
 import {AeropressIcon} from './aeropress-icon.component';
 
 /** Espresso-Kopf mit Crema-Kante; scrollt mit, navigiert wird unten. */
@@ -38,6 +39,10 @@ import {AeropressIcon} from './aeropress-icon.component';
           Personen
         </a>
       }
+      <button mat-menu-item [disabled]="push.busy()" (click)="togglePush()">
+        <mat-icon [svgIcon]="pushOn() ? 'notifications_off' : 'notifications'" />
+        {{ pushOn() ? 'Benachrichtigungen ausschalten' : 'Benachrichtigungen einschalten' }}
+      </button>
       <a mat-menu-item href="/datenschutz">
         <mat-icon svgIcon="shield" />
         Datenschutz
@@ -113,4 +118,11 @@ import {AeropressIcon} from './aeropress-icon.component';
 })
 export class AppToolbar {
   protected readonly auth = inject(AuthService);
+  protected readonly push = inject(PushService);
+  protected readonly pushOn = computed(() => this.push.isOn(this.auth.user()?.email));
+
+  protected async togglePush(): Promise<void> {
+    if (this.pushOn()) await this.push.disable();
+    else await this.push.enable(this.auth.user()!.email);
+  }
 }

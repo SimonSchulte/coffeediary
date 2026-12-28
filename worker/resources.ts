@@ -1,6 +1,7 @@
 import {SessionUser} from './auth';
 import {Env} from './env';
 import {HttpError, json, readJson} from './http';
+import {createInvitation, notifyInviters} from './invitations';
 import {listRatings, saveOwnRating} from './ratings';
 
 /**
@@ -80,10 +81,11 @@ export const ENTRY_COLUMNS = `t.*, c.name, c.vendor, ${METHODS_COLUMN}`;
 
 type Row = Record<string, unknown>;
 
-/** Routet `/api/<resource>[/<id>[/pulls[/<pullId>[/rating]]]]`. */
+/** Routet `/api/<resource>[/<id>[/pulls[/<pullId>[/rating|/invitation]]]]`. */
 export async function handleResource(
   request: Request,
   env: Env,
+  ctx: ExecutionContext,
   user: SessionUser,
   config: ResourceConfig,
   id: number | null,
@@ -105,7 +107,16 @@ export async function handleResource(
   } else if (sub === 'pulls' && pullId !== null && pullSub === 'rating') {
     if (method === 'PUT') {
       const body = await readJson(request);
-      return json(await saveOwnRating(env, ratingTables(config), user, id, pullId, body));
+      const {ratings, first} = await saveOwnRating(env, ratingTables(config), user, id, pullId, body);
+      if (first) {
+        const origin = new URL(request.url).origin;
+        ctx.waitUntil(notifyInviters(env, origin, user, config, pullId));
+      }
+      return json(ratings);
+    }
+  } else if (sub === 'pulls' && pullId !== null && pullSub === 'invitation') {
+    if (method === 'POST') {
+      return json(await createInvitation(env, user, config, id, pullId), {status: 201});
     }
   } else if (sub === 'pulls' && pullId !== null && pullSub === undefined) {
     if (method === 'PATCH') {

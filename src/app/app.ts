@@ -39,13 +39,20 @@ import {Glass} from './ui/glass.component';
         @case ('loggedOut') {
           <div class="gate">
             <cd-glass [amount]="36" />
-            <h1>Was war noch mal der Mahlgrad?</h1>
-            <p>Coffee Diary ist ein Tagebuch für Espresso-, Handbrew- und AeroPress-Rezepte. Melde dich an, um deine Rezepte und Bezüge zu sehen.</p>
+            @if (auth.invitation()) {
+              <h1>Du bist zum Verkosten eingeladen</h1>
+              <p>Melde dich mit deinem Google-Konto an, um den Kaffee anzusehen und zu bewerten.</p>
+            } @else {
+              <h1>Was war noch mal der Mahlgrad?</h1>
+              <p>Coffee Diary ist ein Tagebuch für Espresso-, Handbrew- und AeroPress-Rezepte. Melde dich an, um deine Rezepte und Bezüge zu sehen.</p>
+            }
             <div #googleButton class="google"></div>
             @if (auth.error() ?? buttonError(); as error) {
               <p class="error" role="alert">{{ error }}</p>
             }
-            <p class="contact">Zugang gewünscht? notenspicker[at]gmail.com</p>
+            @if (!auth.invitation()) {
+              <p class="contact">Zugang gewünscht? notenspicker[at]gmail.com</p>
+            }
             <p class="legal">
               <a href="/datenschutz">Datenschutz</a>
               <a href="/nutzungsbedingungen">Nutzungsbedingungen</a>
