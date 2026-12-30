@@ -15,6 +15,8 @@ import {RouterLink} from '@angular/router';
 import {AeropressesApi} from '../backend/aeropresses.api';
 import {AEROPRESS_WATER_ML, AeropressPull} from '../models/aeropress';
 import {scoreBreakdown} from '../models/rating';
+import InviteDialog, {InviteDialogData} from '../invitations/invite-dialog.component';
+import {InvitedPull} from '../invitations/invited-pull.directive';
 import {SnackBarService} from '../services/snack-bar.service';
 import {FORM_DIALOG, RATING_DIALOG} from '../ui/dialog-options';
 import RatingDialog, {RatingDialogData} from '../ui/rating-dialog.component';
@@ -25,7 +27,7 @@ import NewAeropressPullDialog, {AeropressPullDialogData} from './new-aeropress-p
 @Component({
   selector: 'app-aeropress-pulls-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, MatMenuModule, RouterLink, ListState, PullScore],
+  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, MatMenuModule, RouterLink, InvitedPull, ListState, PullScore],
   template: `
     <section class="cd-page">
       <header class="cd-page-head cd-page-head--back">
@@ -40,7 +42,7 @@ import NewAeropressPullDialog, {AeropressPullDialogData} from './new-aeropress-p
         @if (data.value().pulls.length) {
           <ol class="cd-log">
             @for (pull of data.value().pulls; track pull.id) {
-              <li>
+              <li [cdInvited]="pull.id === bezug()">
                 <div>
                   <time [attr.datetime]="pull.created_at">{{ pull.created_at | date: 'd. MMM y, HH:mm' }}</time>
                   <p>
@@ -56,6 +58,10 @@ import NewAeropressPullDialog, {AeropressPullDialogData} from './new-aeropress-p
                   <mat-icon svgIcon="more_vert" />
                 </button>
                 <mat-menu #menu="matMenu">
+                  <button mat-menu-item (click)="invite(pull)">
+                    <mat-icon svgIcon="share" />
+                    Zum Verkosten einladen
+                  </button>
                   <button mat-menu-item (click)="correct(pull)">
                     <mat-icon svgIcon="edit" />
                     Korrigieren
@@ -79,6 +85,8 @@ import NewAeropressPullDialog, {AeropressPullDialogData} from './new-aeropress-p
 export class AeropressPullsOverviewComponent {
   /** Kommt aus dem Query-Parameter gleichen Namens. */
   readonly aeropressId = input.required({transform: numberAttribute});
+  /** Bezug, zu dem ein Einladungslink geführt hat. */
+  readonly bezug = input(undefined, {transform: numberAttribute});
 
   private readonly dialog = inject(MatDialog);
   private readonly api = inject(AeropressesApi);
@@ -113,6 +121,16 @@ export class AeropressPullsOverviewComponent {
     this.data.update(
       (data) => data && {...data, pulls: data.pulls.map((p) => (p.id === pull.id ? pull : p))},
     );
+  }
+
+  protected invite(pull: AeropressPull): void {
+    const data: InviteDialogData = {
+      name: this.data.value()!.aeropress.name,
+      resource: 'aeropresses',
+      entryId: pull.aeropress_id,
+      pullId: pull.id,
+    };
+    this.dialog.open(InviteDialog, {...FORM_DIALOG, autoFocus: 'dialog', data});
   }
 
   protected rate(pull: AeropressPull): void {

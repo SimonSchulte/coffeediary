@@ -7,6 +7,7 @@ import {RouterLink} from '@angular/router';
 import {PeopleApi} from '../backend/people.api';
 import {Person} from '../models/person';
 import {AuthService} from '../services/auth.service';
+import {ShareService} from '../services/share.service';
 import {SnackBarService} from '../services/snack-bar.service';
 import {FORM_DIALOG} from '../ui/dialog-options';
 import {ListState} from '../ui/list-state.component';
@@ -104,6 +105,8 @@ export class PeopleComponent {
   private readonly api = inject(PeopleApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(SnackBarService);
+  /** Die App verschickt selbst keine Mails; den Link teilt man über das Handy. */
+  private readonly shareService = inject(ShareService);
 
   protected readonly list = resource({
     params: () => (this.auth.isAdmin() ? {} : undefined),
@@ -122,7 +125,7 @@ export class PeopleComponent {
         if (!person) return;
         this.list.update((people) => [...(people ?? []), person]);
         this.snackBar.openWithAction(`${person.name} kann sich jetzt anmelden`, 'Link teilen', () =>
-          this.shareLink(),
+          this.shareService.share(location.origin),
         );
       });
   }
@@ -150,21 +153,6 @@ export class PeopleComponent {
       }
     } catch {
       this.snackBar.open('Hat nicht geklappt. Bitte noch mal versuchen.');
-    }
-  }
-
-  /** Die App verschickt selbst keine Mails; den Link teilt man über das Handy. */
-  private async shareLink(): Promise<void> {
-    const url = location.origin;
-    try {
-      if (navigator.share) await navigator.share({title: 'Coffee Diary', url});
-      else {
-        await navigator.clipboard.writeText(url);
-        this.snackBar.open('Link kopiert');
-      }
-    } catch (error: unknown) {
-      const cancelled = error instanceof DOMException && error.name === 'AbortError';
-      if (!cancelled) this.snackBar.open(`Teilen geht hier nicht. Der Link: ${url}`);
     }
   }
 

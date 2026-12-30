@@ -18,6 +18,7 @@ The App is primarily designed for use via Smartphones, therefore responseable de
 - `npm run deploy` — build Angular and `wrangler deploy`
 - `npm run db:migrate` — apply `migrations/*.sql` to the remote D1 database
 - `npm run typecheck:worker` — typecheck the Worker
+- `npm run test:worker` — tests against the real Worker with a local D1, Google and push services are faked (needs a prior `npm run build`)
 
 ## Architecture
 
@@ -49,6 +50,12 @@ D1 has no row level security. `worker/ratings.ts` stands in for it and must stay
 ### Access
 
 `users` holds everyone who may sign in, with `role` (`admin` / `member`) and `active`. Admins manage it at `/personen` (`src/app/people/`) via `/api/users` (`worker/users.ts`). Access and role are enforced in the Worker. They are cached per Worker instance for an hour (`worker/auth.ts`); `/api/me`, `/api/users` and the login always read the database. So a revoked person can keep using an already open app for up to an hour if another instance serves it. Call `forgetAccess()` after changing `users`. `AuthService.isAdmin` only hides UI. Revoke access with `active = 0` instead of deleting the row, which would delete the person's ratings. Admins cannot change their own role or access.
+
+### Invitations and push
+
+`POST /api/<resource>/<id>/pulls/<pullId>/invitation` creates a link `/einladung/<token>` to one pull (`worker/invitations.ts`, `src/app/invitations/`). If its creator is an active admin, the link also lets new people in as `member` for 24 hours: the login sends the token along and `redeemInvitation()` inserts the user. It never changes an existing row, so revoked people stay out. Responses identify people by `rowid` and display name, never by email address.
+
+Push is opt-in per device (`push.service.ts`, `public/sw.js`, `worker/push.ts`) and has exactly two messages: an invitation, and the first rating by someone else for those who invited to that pull. `worker/webpush.ts` encrypts and signs. The VAPID key is derived from `SESSION_SECRET`; if that secret changes, everyone must switch push off and on again. Endpoints come from the browser, so only the hosts in `PUSH_HOSTS` are called. `sw.js` does not cache anything.
 
 ### Legal pages
 

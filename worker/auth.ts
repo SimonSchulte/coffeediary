@@ -1,6 +1,7 @@
 import {createRemoteJWKSet, jwtVerify, SignJWT} from 'jose';
 import {Env} from './env';
 import {HttpError, json, readJson} from './http';
+import {redeemInvitation} from './invitations';
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
@@ -68,9 +69,9 @@ export async function authenticate(
   return requireAllowedUser(env, payload.sub, picture, fresh);
 }
 
-/** POST /api/auth/google – tauscht ein Google-ID-Token gegen eine eigene Session. */
+/** POST /api/auth/google – tauscht ein Google-ID-Token gegen eine eigene Session; `invitation` kann neue Leute freischalten. */
 export async function loginWithGoogle(request: Request, env: Env): Promise<Response> {
-  const {idToken} = await readJson(request);
+  const {idToken, invitation} = await readJson(request);
   if (typeof idToken !== 'string') throw new HttpError(400, 'idToken fehlt');
 
   let claims;
@@ -88,6 +89,7 @@ export async function loginWithGoogle(request: Request, env: Env): Promise<Respo
     throw new HttpError(401, 'E-Mail-Adresse nicht bestätigt');
   }
   const picture = typeof claims['picture'] === 'string' ? claims['picture'] : null;
+  await redeemInvitation(env, invitation, email, claims['name']);
   const user = await requireAllowedUser(env, email, picture, true);
 
   const token = await new SignJWT({picture})

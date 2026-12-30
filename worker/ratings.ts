@@ -52,7 +52,7 @@ export async function listRatings(
   return groupByPull((await statement.all<RatingRow>()).results, user);
 }
 
-/** Legt die Noten der angemeldeten Person an oder ersetzt sie; liefert alle Noten dieses Bezugs. */
+/** Legt die Noten der angemeldeten Person an oder ersetzt sie; liefert alle Noten dieses Bezugs und ob es ihre erste Bewertung ist. */
 export async function saveOwnRating(
   env: Env,
   tables: RatingTables,
@@ -60,7 +60,7 @@ export async function saveOwnRating(
   parentId: number,
   pullId: number,
   body: Record<string, unknown>,
-): Promise<PullRating[]> {
+): Promise<{ratings: PullRating[]; first: boolean}> {
   const values = CRITERIA.map((criterion) => {
     const value = body[criterion];
     if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 5) {
@@ -70,7 +70,10 @@ export async function saveOwnRating(
   });
 
   // Das SELECT stellt sicher, dass der Bezug existiert und zur Bohne in der URL gehört.
-  const [saved, all] = await env.DB.batch<RatingRow>([
+  const [before, saved, all] = await env.DB.batch<RatingRow>([
+    env.DB.prepare(
+      `SELECT pull_id FROM ${tables.ratings} WHERE pull_id = ? AND user_email = ?`,
+    ).bind(pullId, user.email),
     env.DB.prepare(
       `INSERT INTO ${tables.ratings} (pull_id, user_email, ${CRITERIA.join(', ')})
        SELECT id, ?, ${CRITERIA.map(() => '?').join(', ')} FROM ${tables.pulls}
@@ -86,7 +89,10 @@ export async function saveOwnRating(
     ).bind(pullId),
   ]);
   if (saved.results.length === 0) throw new HttpError(404, 'Nicht gefunden');
-  return groupByPull(all.results, user).get(pullId) ?? [];
+  return {
+    ratings: groupByPull(all.results, user).get(pullId) ?? [],
+    first: before.results.length === 0,
+  };
 }
 
 function groupByPull(rows: RatingRow[], user: SessionUser): Map<unknown, PullRating[]> {

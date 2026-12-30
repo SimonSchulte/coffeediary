@@ -178,6 +178,12 @@ a.mat-mdc-icon-button {
     }
   }
 
+  // Der Bezug, zu dem man eingeladen wurde.
+  .cd-invited {
+    border-radius: var(--cd-radius-card);
+    box-shadow: inset 0 0 0 2px var(--cd-crema);
+  }
+
   time,
   small {
     font-size: 0.875rem;

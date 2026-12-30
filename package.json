@@ -10,7 +10,8 @@
     "dev:api": "wrangler dev",
     "deploy": "ng build && wrangler deploy",
     "db:migrate": "wrangler d1 migrations apply coffeediary --remote",
-    "typecheck:worker": "tsc -p worker/tsconfig.json"
+    "typecheck:worker": "tsc -p worker/tsconfig.json",
+    "test:worker": "node --test worker/*.test.mjs"
   },
   "prettier": {
     "printWidth": 100,

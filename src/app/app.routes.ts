@@ -51,6 +51,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'einladung/:token',
+    title: 'Einladung',
+    loadComponent: () =>
+      import('./invitations/invitation.component').then((m) => m.InvitationComponent),
+  },
+  {
     path: 'personen',
     title: 'Personen',
     loadComponent: () => import('./people/people.component').then((m) => m.PeopleComponent),
